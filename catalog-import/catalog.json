@@ -48,6 +48,7 @@
     {"name": "Maroon", "code": "MRN", "hex": "#6D1B2E"},
     {"name": "Wine", "code": "WIN", "hex": "#5A1832"},
     {"name": "Mauve", "code": "MAV", "hex": "#9E7B86"},
+    {"name": "Pista", "code": "PIS", "hex": "#B5D99C"},
     {"name": "Lavender", "code": "LAV", "hex": "#B9A3DB"},
     {"name": "Purple", "code": "PRP", "hex": "#6A2C91"},
     {"name": "Plum", "code": "PLM", "hex": "#4E2A4F"},
@@ -2515,6 +2516,103 @@
       "pcs_for_new_customers": false,
       "image": "products/nov26-all-p170.jpg",
       "source": "ALL PRODUCT CATALOGUE 10-11-2026"
+    },
+    {
+      "page": 2,
+      "category": "t-shirt-bra",
+      "name": "Kareena",
+      "style_no": "1128",
+      "sku": "1128",
+      "mrp": 249,
+      "size_mrp": {
+        "42": 255,
+        "44": 255
+      },
+      "sizes": [
+        "28",
+        "30",
+        "32",
+        "34",
+        "36",
+        "38",
+        "40",
+        "42",
+        "44"
+      ],
+      "size_stock": {
+        "28": 100,
+        "30": 100,
+        "32": 100,
+        "34": 100,
+        "36": 100,
+        "38": 100,
+        "40": 100,
+        "42": 0,
+        "44": 0
+      },
+      "colors": [
+        "Maroon",
+        "Grey",
+        "Pink",
+        "Black",
+        "Skin",
+        "Pista"
+      ],
+      "subcategory": "",
+      "description": "Kareena by Nutex - T-Shirt Bra (moulded), style no. 1128. Available in 6 colours: Maroon, Grey, Pink, Black, Skin, Pista. Mix any sizes and colours in one wholesale order.",
+      "featured": false,
+      "sell_mode": "BOTH",
+      "units_per_box": 6,
+      "pcs_for_new_customers": false,
+      "source": "NEW ITEMS 18-12-2026"
+    },
+    {
+      "page": 3,
+      "category": "t-shirt-bra",
+      "name": "Simran",
+      "style_no": "7711",
+      "sku": "7711",
+      "mrp": 235,
+      "size_mrp": {
+        "42": 241,
+        "44": 241
+      },
+      "sizes": [
+        "28",
+        "30",
+        "32",
+        "34",
+        "36",
+        "38",
+        "40",
+        "42",
+        "44"
+      ],
+      "size_stock": {
+        "28": 100,
+        "30": 100,
+        "32": 100,
+        "34": 100,
+        "36": 100,
+        "38": 100,
+        "40": 100,
+        "42": 0,
+        "44": 0
+      },
+      "colors": [
+        "Red",
+        "Maroon",
+        "Black",
+        "Skin",
+        "Mauve"
+      ],
+      "subcategory": "",
+      "description": "Simran by Nutex - T-Shirt Bra, style no. 7711. Available in 5 colours: Red, Maroon, Black, Skin, Mauve. Mix any sizes and colours in one wholesale order.",
+      "featured": false,
+      "sell_mode": "BOTH",
+      "units_per_box": 6,
+      "pcs_for_new_customers": false,
+      "source": "NEW ITEMS 18-12-2026"
     }
   ]
 }

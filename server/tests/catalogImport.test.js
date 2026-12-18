@@ -11,12 +11,14 @@ import { buildQuote } from '../services/quoteService.js';
 import { getSettings } from '../services/settingsService.js';
 import { sheetsService } from '../services/sheetsService.js';
 import { productSchema } from '../utils/validation.js';
-import { MIGRATIONS, CATALOGUE_2026_11 } from '../migrations/index.js';
+import { MIGRATIONS, CATALOGUE_2026_11, NEW_ITEMS_2026_12_18 } from '../migrations/index.js';
 import { logger } from '../utils/logger.js';
 
 // main catalogue (150) + the 8 new articles of the ONLINE COLLECTION pdf
 // + the 5 new articles of the catalogues of 10-11-2026
-const TOTAL = 163;
+// + the 2 new items of the owner's list of 18-12-2026 (no photo yet)
+const TOTAL = 165;
+const WITH_PHOTO = 163; // the 2 new items of 18-12-2026 have no photo yet
 const NEW_SKUS = ['1019', '7140', '1020', '2024', '1021', '1110-CLARA-SET', '7109V', '7109'];
 const NOV_SKUS = CATALOGUE_2026_11.new_skus;
 
@@ -26,8 +28,9 @@ test('catalog.json is valid: one product per catalogue page, unique SKUs, known 
   assert.equal(s.products, TOTAL);
   const pages = catalog.products.map((p) => `${p.source}:${p.page}`);
   assert.equal(new Set(pages).size, pages.length, 'each catalogue page is its own product');
-  const images = catalog.products.map((p) => p.image);
+  const images = catalog.products.map((p) => p.image).filter(Boolean);
   assert.equal(new Set(images).size, images.length, 'each product has its own image');
+  assert.ok(catalog.products.every((p) => p.image || p.source === 'NEW ITEMS 18-12-2026'), 'only the new items list has no photo');
   const colorNames = new Set(catalog.colors.map((c) => c.name));
   for (const p of catalog.products) {
     assert.ok(p.colors.length >= 1, `${p.name} has colours`);
@@ -71,7 +74,7 @@ test('catalogue import: creates everything once, re-run is additive and never ov
   const variantSize = new Map(data.Product_Variants.map((v) => [v.variant_id, sizeOf.get(v.size_id)]));
   const boxVariants = new Set(data.Product_Variants.filter((v) => v.box_id).map((v) => v.variant_id));
   for (const i of data.Inventory) {
-    const own = NEW_SKUS.includes(skuOf.get(i.product_id)) || NOV_SKUS.includes(skuOf.get(i.product_id));
+    const own = [...NEW_SKUS, ...NOV_SKUS, ...NEW_ITEMS_2026_12_18.new_skus].includes(skuOf.get(i.product_id));
     // a box holds no stock of its own: it is packed from the pieces
     const expected = boxVariants.has(i.variant_id) ? 0 : own ? (Number(variantSize.get(i.variant_id)) <= 40 ? 100 : 0) : 7;
     assert.equal(i.stock_qty, expected, `${skuOf.get(i.product_id)} size ${variantSize.get(i.variant_id)}`);
@@ -81,8 +84,8 @@ test('catalogue import: creates everything once, re-run is additive and never ov
   const kiki = data.Products.find((p) => p.sku === '7109V');
   assert.equal(kiki.size_ids.split(',').length, 9);
   assert.equal(kiki.color_ids.split(',').length, 6);
-  assert.equal(data.Product_Images.length, TOTAL, 'one image per product');
-  assert.equal(new Set(data.Product_Images.map((i) => i.drive_file_id)).size, TOTAL);
+  assert.equal(data.Product_Images.length, WITH_PHOTO, 'one image per product');
+  assert.equal(new Set(data.Product_Images.map((i) => i.drive_file_id)).size, WITH_PHOTO);
   assert.ok(data.Categories.filter((c) => c.image_file_id).length >= 10, 'category covers attached');
   const settings = await getSettings({ fresh: true });
   assert.ok(settings.company_logo_file_id && settings.size_chart_file_id, 'logo and size chart set');
@@ -121,7 +124,7 @@ test('catalogue import: creates everything once, re-run is additive and never ov
   assert.equal(after.Products.find((p) => p.sku === '2042').mrp, 999, 'admin price kept');
   assert.equal(after.Product_Variants.length, data.Product_Variants.length);
   assert.deepEqual(after.Inventory.map((i) => i.stock_qty), data.Inventory.map((i) => i.stock_qty), 'existing stock untouched');
-  assert.equal(after.Product_Images.length, TOTAL);
+  assert.equal(after.Product_Images.length, WITH_PHOTO);
   assert.equal(after.Categories.length, data.Categories.length);
 });
 

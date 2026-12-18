@@ -12,12 +12,19 @@ import { waLink, waNumber } from '../../utils/whatsapp.js';
 
 const titleCase = (s) => s.charAt(0) + s.slice(1).toLowerCase();
 
+/** onError: the logo / size chart from Settings did not load - show the built-in copy (once). */
+export const brandFallback = (src) => (e) => {
+  if (e.currentTarget.dataset.fallback) return;
+  e.currentTarget.dataset.fallback = '1';
+  e.currentTarget.src = src;
+};
+
 export function Logo({ settings }) {
   const name = settings?.company_name || 'Nutex Apparel Limited';
   return (
     <Link to="/" className="brand" aria-label={`${name} home`}>
       {settings?.company_logo_url ? (
-        <img src={settings.company_logo_url} alt={name} />
+        <img src={settings.company_logo_url} alt={name} onError={brandFallback('/brand/logo.png')} />
       ) : (
         <>
           <span className="brand-mark">N</span>
