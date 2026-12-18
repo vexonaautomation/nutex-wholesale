@@ -14,7 +14,6 @@ import { QuantitySelector } from '../../components/QuantitySelector/QuantitySele
 import { ProductCard } from '../../components/ProductCard/ProductCard.jsx';
 import { PriceTag } from '../../components/common/PriceTag.jsx';
 import { Modal } from '../../components/common/Modal.jsx';
-import { brandFallback } from '../../components/Header/Header.jsx';
 import { EmptyState, ErrorState, PageLoader } from '../../components/common/ui.jsx';
 import { formatINR, pct } from '../../utils/format.js';
 import { displayDiscountPercent, priceModeFor, wholesaleOf } from '../../utils/pricing.js';
@@ -262,7 +261,7 @@ export default function Product() {
 
       {showSizeChart && (
         <Modal open={sizeChart} title="Size chart" onClose={() => setSizeChart(false)} size="lg">
-          <img className="size-chart-img" src={settings.size_chart_url} alt="Nutex bra size chart: underbust, overbust and waist in inches" onError={brandFallback('/brand/size-chart.jpg')} />
+          <img className="size-chart-img" src={settings.size_chart_url} alt="Nutex bra size chart: underbust, overbust and waist in inches" />
         </Modal>
       )}
 

@@ -8,7 +8,6 @@ import { useAsync, useSeo } from '../../hooks/index.js';
 import { ProductCard, ProductGridSkeleton } from '../../components/ProductCard/ProductCard.jsx';
 import { Img } from '../../components/common/ui.jsx';
 import { WhatsAppIcon } from '../../components/common/Icons.jsx';
-import { brandFallback } from '../../components/Header/Header.jsx';
 import { formatINR } from '../../utils/format.js';
 import { waLink, waNumber } from '../../utils/whatsapp.js';
 
@@ -59,7 +58,7 @@ export default function Home() {
           <div className="container hero-nx-inner">
             <div className="hero-nx-copy">
               <div className="hero-nx-logo">
-                <img src={settings?.company_logo_url || '/hero/hero-logo.png'} alt={company} onError={brandFallback('/hero/hero-logo.png')} />
+                <img src={settings?.company_logo_url || '/hero/hero-logo.png'} alt={company} />
               </div>
               <p className="hero-nx-brand">Nutex Inner Buddy</p>
               <p className="hero-nx-since">Since 1951</p>
