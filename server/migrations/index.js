@@ -522,24 +522,50 @@ export const MIGRATIONS = [
     description: 'Item-wise credit notes: party, item search, Not given overwrite',
   },
   {
-    // The owner's catalogue of 10-11-2026 prints the new MRPs on the photos
-    // (Rupali 109, Sunita 109, Madhu 124, KC Bra 99 - the MRPs on the site
-    // are already these), and Ford Panty had no photo. Each gets the photo
-    // from catalog-import/images/products; the old main photo is switched off
-    // (its row stays in Product_Images).
+    // Ford Panty had no photo: it gets the one from the owner's catalogue of
+    // 10-11-2026. (Rupali, Sunita, Madhu and KC Bra keep their photos and
+    // MRPs - the owner's decision of 18-12-2026, see v41.)
     version: 40,
-    description: 'New photos: Rupali, Sunita, Madhu, KC Bra (new MRP), Ford Panty',
+    description: 'Ford Panty photo',
     up: (ctx) => replaceProductPhotos(ctx, 40, PHOTOS_2026_11_27),
+  },
+  {
+    // Undo, where it already ran, the photo change of the first v40 for
+    // Rupali, Sunita, Madhu and KC Bra: the photo it added is switched off and
+    // the main photo it switched off comes back. MRPs are not touched.
+    version: 41,
+    description: 'Rupali, Sunita, Madhu, KC Bra: the old photo stays',
+    up: (ctx) => restoreReplacedPhotos(ctx, 41, ['5144', '8004', '8006', '5130-KC-BRA']),
   },
 ];
 
 export const PHOTOS_2026_11_27 = Object.freeze({
-  5144: 'products/p081.jpg',
-  8004: 'products/p083.jpg',
-  8006: 'products/p086.jpg',
-  '5130-KC-BRA': 'products/p087.jpg',
   FORD1: 'products/ford-panty-8026.jpg',
 });
+
+// Undo replaceProductPhotos for these SKUs: its new main photo was created at
+// the same moment the old main photos were switched off (same timestamp).
+async function restoreReplacedPhotos({ sheets, logger }, version, skus) {
+  const { IMAGE_TYPE, RECORD_STATUS } = await import('../config/constants.js');
+  const data = await sheets.readMany(['Products', 'Product_Images'], { fresh: true });
+  const now = new Date().toISOString();
+  const ops = [];
+  const done = [];
+  for (const sku of skus) {
+    const product = data.Products.find((p) => String(p.sku || '').trim().toUpperCase() === sku.toUpperCase());
+    if (!product) continue;
+    const main = data.Product_Images.filter((i) => i.product_id === product.product_id && i.image_type === IMAGE_TYPE.MAIN);
+    const added = main.find((i) => i.status !== RECORD_STATUS.INACTIVE
+      && main.some((o) => o.image_id !== i.image_id && o.status === RECORD_STATUS.INACTIVE && o.updated_at === i.created_at));
+    if (!added) continue;
+    const old = main.filter((o) => o.status === RECORD_STATUS.INACTIVE && o.updated_at === added.created_at);
+    ops.push({ op: 'update', sheet: 'Product_Images', id: added.image_id, patch: { status: RECORD_STATUS.INACTIVE, updated_at: now } });
+    for (const o of old) ops.push({ op: 'update', sheet: 'Product_Images', id: o.image_id, patch: { status: RECORD_STATUS.ACTIVE, updated_at: now } });
+    done.push(sku);
+  }
+  if (ops.length) await sheets.commit(ops);
+  logger.info(`Migration v${version}: old photo back for ${done.join(', ') || 'no article (nothing to undo)'}`);
+}
 
 // A product's main photo becomes the given catalogue image (by SKU). A photo
 // that cannot be uploaded is logged and left as it was; the rest go on.
