@@ -537,7 +537,69 @@ export const MIGRATIONS = [
     description: 'Rupali, Sunita, Madhu, KC Bra: the old photo stays',
     up: (ctx) => restoreReplacedPhotos(ctx, 41, ['5144', '8004', '8006', '5130-KC-BRA']),
   },
+  {
+    // The owner's new items list (18-12-2026), with the real SKUs:
+    //  * Kavya (on the site as KAVYA) is 1129, Noorie (on the site as 1120) is
+    //    7132 - the article and its variant SKUs change; IDs, stock and old
+    //    orders stay as they are
+    //  * Kareena (Mold) 1128 Rs 249 and Simran 7711 Rs 235, sizes 28-44, are
+    //    new: created from catalog-import/catalog.json (existing SKUs are
+    //    skipped, as in every catalogue import)
+    version: 42,
+    description: 'New items 18-12-2026: Kareena 1128, Simran 7711; SKUs Kavya 1129, Noorie 7132',
+    async up({ sheets, logger }) {
+      await renameProductSkus({ sheets, logger }, 42, NEW_ITEMS_2026_12_18.rename);
+      const { startCatalogImport } = await import('../services/catalogImportService.js');
+      if (!(await sheets.read('Products', { fresh: true })).length) return;
+      try {
+        const job = await startCatalogImport({ admin: { admin_id: 'SYSTEM', name: 'System' }, skus: NEW_ITEMS_2026_12_18.new_skus, wait: true });
+        logger.info(`Migration v42: ${job.created} article(s) created, ${job.skipped} already there${job.errors.length ? `; problems: ${job.errors.join('; ')}` : ''}`);
+      } catch (err) {
+        // Admin > Catalogue Import adds what is missing
+        logger.error(`Migration v42: new articles not imported (${err.message})`);
+      }
+    },
+  },
 ];
+
+export const NEW_ITEMS_2026_12_18 = Object.freeze({
+  new_skus: ['1128', '7711'],
+  // old SKU -> real SKU, with the article name it must have (never another article)
+  rename: [{ from: 'KAVYA', to: '1129', name: 'kavya' }, { from: '1120', to: '7132', name: 'noorie' }],
+});
+
+// An article's SKU changes, and with it its variant SKUs (they start with the
+// article SKU). Skipped when the new SKU is taken or the article is not there.
+async function renameProductSkus({ sheets, logger }, version, renames) {
+  const { auditOp } = await import('../services/auditService.js');
+  const data = await sheets.readMany(['Products', 'Product_Variants'], { fresh: true });
+  const now = new Date().toISOString();
+  const bySku = (sku) => data.Products.find((p) => String(p.sku || '').trim().toUpperCase() === sku.toUpperCase());
+  const ops = [];
+  const done = [];
+  for (const { from, to, name } of renames) {
+    const product = bySku(from);
+    if (!product || !String(product.product_name || '').toLowerCase().includes(name)) continue;
+    if (bySku(to)) {
+      logger.warn(`Migration v${version}: SKU ${to} is already used - ${from} not renamed`);
+      continue;
+    }
+    ops.push({ op: 'update', sheet: 'Products', id: product.product_id, patch: { sku: to, updated_at: now, updated_by: 'SYSTEM' } });
+    for (const v of data.Product_Variants.filter((x) => x.product_id === product.product_id)) {
+      const sku = String(v.sku || '');
+      if (sku.toUpperCase().startsWith(`${from.toUpperCase()}-`)) {
+        ops.push({ op: 'update', sheet: 'Product_Variants', id: v.variant_id, patch: { sku: `${to}${sku.slice(from.length)}`, updated_at: now } });
+      }
+    }
+    ops.push(auditOp({
+      admin: { admin_id: 'SYSTEM', name: 'System' }, ip: '', action: 'PRODUCT_UPDATED', entity_type: 'Product', entity_id: product.product_id,
+      old_value: { sku: from }, new_value: { sku: to },
+    }));
+    done.push(`${from} -> ${to}`);
+  }
+  if (ops.length) await sheets.commit(ops);
+  logger.info(`Migration v${version}: SKU ${done.join(', ') || 'nothing to rename'}`);
+}
 
 export const PHOTOS_2026_11_27 = Object.freeze({
   FORD1: 'products/ford-panty-8026.jpg',
