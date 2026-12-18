@@ -560,7 +560,40 @@ export const MIGRATIONS = [
       }
     },
   },
+  {
+    // The owner's list of 18-12-2026 has the real SKUs of two sports bras:
+    // Coco Sports 7194 (was 7192) and Karishma Sports 7195 (was 7193). 7194
+    // was Joy Sports: the owner's rule - the latest article takes the SKU,
+    // the older one keeps it with its name added (7194-JOY-SPORTS), as for
+    // 7192-AASHIMA. In this order, so Coco can take 7194 once Joy left it.
+    version: 43,
+    description: 'SKUs: Joy Sports 7194-JOY-SPORTS, Coco Sports 7194, Karishma Sports 7195',
+    up: (ctx) => renameProductSkus(ctx, 43, SPORTS_SKUS_2026_12_18),
+  },
+  {
+    // Four panties added after the size-wise MRP rule ran (v19) still had one
+    // MRP for every size. They get the rule now: 40 +12, 42-44 +24, 46 +36.
+    // (Articles with their own size-wise MRP are left as they are.)
+    version: 44,
+    description: 'Size-wise MRP rule for Dolly, Ford, Kate and Style panties',
+    async up({ sheets, logger }) {
+      const { applySizeMrpRules } = await import('../services/sizeMrpRuleService.js');
+      const products = await sheets.read('Products', { fresh: true });
+      const ids = products.filter((p) => SIZE_MRP_LATE_SKUS.includes(String(p.sku || '').trim().toUpperCase())).map((p) => p.product_id);
+      if (!ids.length) return;
+      const res = await applySizeMrpRules({ productIds: ids }, { admin: { admin_id: 'SYSTEM', name: 'System' }, ip: '' });
+      logger.info(`Migration v44: size-wise MRP set for ${res.updated.map((u) => u.sku).join(', ') || 'none'}${res.skipped.length ? `; skipped ${res.skipped.map((s) => s.reason).join('; ')}` : ''}`);
+    },
+  },
 ];
+
+export const SIZE_MRP_LATE_SKUS = Object.freeze(['DOLLY', 'FORD1', 'KATEPANTY', 'STYLE']);
+
+export const SPORTS_SKUS_2026_12_18 = Object.freeze([
+  { from: '7194', to: '7194-JOY-SPORTS', name: 'joy' },
+  { from: '7192', to: '7194', name: 'coco' },
+  { from: '7193', to: '7195', name: 'karishma' },
+]);
 
 export const NEW_ITEMS_2026_12_18 = Object.freeze({
   new_skus: ['1128', '7711'],
@@ -595,6 +628,8 @@ async function renameProductSkus({ sheets, logger }, version, renames) {
       admin: { admin_id: 'SYSTEM', name: 'System' }, ip: '', action: 'PRODUCT_UPDATED', entity_type: 'Product', entity_id: product.product_id,
       old_value: { sku: from }, new_value: { sku: to },
     }));
+    // a later rename in the same list may take the SKU this one gave up
+    product.sku = to;
     done.push(`${from} -> ${to}`);
   }
   if (ops.length) await sheets.commit(ops);

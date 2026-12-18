@@ -58,3 +58,26 @@ test('v42 never renames another article that happens to have the old SKU', async
   await up();
   assert.ok((await sheetsService.read('Products', { fresh: true })).some((p) => p.sku === '1120'));
 });
+
+test('v43: Joy Sports 7194 -> 7194-JOY-SPORTS, then Coco Sports 7192 -> 7194, Karishma 7193 -> 7195', async () => {
+  const { adminCtx } = await freshStore();
+  await createColorProduct(adminCtx, { sku: '7194', product_name: 'Joy Sports' });
+  await createColorProduct(adminCtx, { sku: '7192', product_name: 'Coco Sports' });
+  await createColorProduct(adminCtx, { sku: '7193', product_name: 'Karishma Sports' });
+  const before = await sheetsService.readMany(['Products', 'Inventory'], { fresh: true });
+  const id = (sku) => before.Products.find((p) => p.sku === sku).product_id;
+  const [joy, coco, karishma] = [id('7194'), id('7192'), id('7193')];
+  const stock = (data, pid) => data.Inventory.filter((i) => i.product_id === pid).map((i) => [i.variant_id, i.stock_qty]);
+
+  await MIGRATIONS.find((m) => m.version === 43).up({ sheets: sheetsService, logger });
+  const after = await sheetsService.readMany(['Products', 'Product_Variants', 'Inventory'], { fresh: true });
+  const skuOf = (pid) => after.Products.find((p) => p.product_id === pid).sku;
+  assert.deepEqual([skuOf(joy), skuOf(coco), skuOf(karishma)], ['7194-JOY-SPORTS', '7194', '7195'], logs.join(' / '));
+  const variants = (pid) => after.Product_Variants.filter((v) => v.product_id === pid).map((v) => v.sku);
+  assert.ok(variants(joy).every((s) => s.startsWith('7194-JOY-SPORTS-')));
+  assert.ok(variants(coco).every((s) => s.startsWith('7194-') && !s.startsWith('7194-JOY')));
+  assert.ok(variants(karishma).every((s) => s.startsWith('7195-')));
+  const all = after.Product_Variants.map((v) => v.sku);
+  assert.equal(new Set(all).size, all.length, 'every variant SKU unique');
+  for (const pid of [joy, coco, karishma]) assert.deepEqual(stock(after, pid), stock(before, pid), 'stock kept');
+});
