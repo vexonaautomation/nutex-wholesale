@@ -98,3 +98,22 @@ test('admin: the rule on ticked articles; "force" also replaces their own size p
   assert.equal(got.XL, Number(parker.mrp) + 16, 'vest XL = MRP + 16');
   assert.equal(got.L, Number(parker.mrp));
 });
+
+test('v44: panties added after v19 get the size-wise MRP; other articles are not touched', async () => {
+  const { adminCtx } = await freshStore();
+  const { masters } = await import('./helpers/fixtures.js');
+  const { saveProduct } = await import('../services/productService.js');
+  const { productSchema } = await import('../utils/validation.js');
+  const m = await masters();
+  const panty = (sku) => saveProduct(productSchema.parse({
+    sku, product_name: `${sku} Panty`, category_id: m.cat('everyday-panty').category_id, mrp: 85, inventory_mode: 'COLOR_WISE',
+    size_ids: ['38', '40', '42'].map((s) => m.size(s).size_id), color_ids: [m.color('Black').color_id], stock: [], status: 'ACTIVE',
+  }), adminCtx);
+  await panty('DOLLY');
+  await panty('OTHER-PANTY');
+  await MIGRATIONS.find((x) => x.version === 44).up({ sheets: sheetsService, logger });
+  const catalog = await getCatalog({ fresh: true });
+  const bySku = (s) => catalog.products.find((p) => p.sku === s);
+  assert.deepEqual(pieceMrps(catalog, bySku('DOLLY')), { 38: 85, 40: 97, 42: 109 });
+  assert.deepEqual(pieceMrps(catalog, bySku('OTHER-PANTY')), { 38: 85, 40: 85, 42: 85 }, 'only the four listed');
+});
