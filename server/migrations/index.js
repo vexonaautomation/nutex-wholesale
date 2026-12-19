@@ -585,6 +585,24 @@ export const MIGRATIONS = [
       logger.info(`Migration v44: size-wise MRP set for ${res.updated.map((u) => u.sku).join(', ') || 'none'}${res.skipped.length ? `; skipped ${res.skipped.map((s) => s.reason).join('; ')}` : ''}`);
     },
   },
+  {
+    // Nikki Sports 7193 (Rs 67.50, sizes 28-36) from the owner's new items
+    // list; the SKU is free since Karishma Sports moved to 7195 (v43). No
+    // size-wise MRP: the bra rule starts at 42.
+    version: 45,
+    description: 'New item: Nikki Sports 7193',
+    async up({ sheets, logger }) {
+      if (!(await sheets.read('Products', { fresh: true })).length) return;
+      const { startCatalogImport } = await import('../services/catalogImportService.js');
+      try {
+        const job = await startCatalogImport({ admin: { admin_id: 'SYSTEM', name: 'System' }, skus: ['7193'], wait: true });
+        logger.info(`Migration v45: ${job.created} article(s) created, ${job.skipped} already there${job.errors.length ? `; problems: ${job.errors.join('; ')}` : ''}`);
+      } catch (err) {
+        // Admin > Catalogue Import adds what is missing
+        logger.error(`Migration v45: Nikki Sports not imported (${err.message})`);
+      }
+    },
+  },
 ];
 
 export const SIZE_MRP_LATE_SKUS = Object.freeze(['DOLLY', 'FORD1', 'KATEPANTY', 'STYLE']);

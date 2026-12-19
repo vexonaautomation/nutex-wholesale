@@ -16,9 +16,9 @@ import { logger } from '../utils/logger.js';
 
 // main catalogue (150) + the 8 new articles of the ONLINE COLLECTION pdf
 // + the 5 new articles of the catalogues of 10-11-2026
-// + the 2 new items of the owner's list of 18-12-2026 (no photo yet)
-const TOTAL = 165;
-const WITH_PHOTO = 163; // the 2 new items of 18-12-2026 have no photo yet
+// + the 3 new items of the owner's list of 18-12-2026 (no photo yet)
+const TOTAL = 166;
+const WITH_PHOTO = 163; // the 3 new items of 18-12-2026 have no photo yet
 const NEW_SKUS = ['1019', '7140', '1020', '2024', '1021', '1110-CLARA-SET', '7109V', '7109'];
 const NOV_SKUS = CATALOGUE_2026_11.new_skus;
 
@@ -74,7 +74,7 @@ test('catalogue import: creates everything once, re-run is additive and never ov
   const variantSize = new Map(data.Product_Variants.map((v) => [v.variant_id, sizeOf.get(v.size_id)]));
   const boxVariants = new Set(data.Product_Variants.filter((v) => v.box_id).map((v) => v.variant_id));
   for (const i of data.Inventory) {
-    const own = [...NEW_SKUS, ...NOV_SKUS, ...NEW_ITEMS_2026_12_18.new_skus].includes(skuOf.get(i.product_id));
+    const own = [...NEW_SKUS, ...NOV_SKUS, ...NEW_ITEMS_2026_12_18.new_skus, '7193'].includes(skuOf.get(i.product_id));
     // a box holds no stock of its own: it is packed from the pieces
     const expected = boxVariants.has(i.variant_id) ? 0 : own ? (Number(variantSize.get(i.variant_id)) <= 40 ? 100 : 0) : 7;
     assert.equal(i.stock_qty, expected, `${skuOf.get(i.product_id)} size ${variantSize.get(i.variant_id)}`);
