@@ -76,6 +76,7 @@
     {"name": "Charcoal", "code": "CHR", "hex": "#4A4A4A"},
     {"name": "Mushroom", "code": "MSH", "hex": "#A39081"},
     {"name": "Assorted Print", "code": "AST", "hex": "#B48EAD"},
+    {"name": "Assorted Color", "code": "ASS", "hex": "#FFF0F0"},
     {"name": "Grey-Blue", "code": "GYBL", "hex": "#2F5FD0"},
     {"name": "Grey-Red", "code": "GYRD", "hex": "#D32F2F"},
     {"name": "Grey-Maroon", "code": "GYMR", "hex": "#7B1F33"},
@@ -2608,6 +2609,38 @@
       ],
       "subcategory": "",
       "description": "Simran by Nutex - T-Shirt Bra, style no. 7711. Available in 5 colours: Red, Maroon, Black, Skin, Mauve. Mix any sizes and colours in one wholesale order.",
+      "featured": false,
+      "sell_mode": "BOTH",
+      "units_per_box": 6,
+      "pcs_for_new_customers": false,
+      "source": "NEW ITEMS 18-12-2026"
+    },
+    {
+      "page": 7,
+      "category": "sports-bra",
+      "name": "Nikki Sports",
+      "style_no": "7193",
+      "sku": "7193",
+      "mrp": 67.5,
+      "sizes": [
+        "28",
+        "30",
+        "32",
+        "34",
+        "36"
+      ],
+      "size_stock": {
+        "28": 100,
+        "30": 100,
+        "32": 100,
+        "34": 100,
+        "36": 100
+      },
+      "colors": [
+        "Assorted Color"
+      ],
+      "subcategory": "",
+      "description": "Nikki Sports by Nutex - Sports Bra, style no. 7193. Comes in assorted colours. Mix any sizes in one wholesale order.",
       "featured": false,
       "sell_mode": "BOTH",
       "units_per_box": 6,

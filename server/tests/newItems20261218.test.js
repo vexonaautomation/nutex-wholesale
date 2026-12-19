@@ -81,3 +81,21 @@ test('v43: Joy Sports 7194 -> 7194-JOY-SPORTS, then Coco Sports 7192 -> 7194, Ka
   assert.equal(new Set(all).size, all.length, 'every variant SKU unique');
   for (const pid of [joy, coco, karishma]) assert.deepEqual(stock(after, pid), stock(before, pid), 'stock kept');
 });
+
+test('v45: Nikki Sports 7193 takes the SKU Karishma gave up; Rs 67.50 for every size; once only', async () => {
+  const { adminCtx } = await freshStore();
+  await createColorProduct(adminCtx, { sku: '7193', product_name: 'Karishma Sports' });
+  const run = (v) => MIGRATIONS.find((m) => m.version === v).up({ sheets: sheetsService, logger });
+  await run(43);
+  await run(45);
+  await run(45);
+  const catalog = await getCatalog({ fresh: true });
+  const named = (n) => catalog.products.filter((p) => p.product_name === n);
+  assert.equal(named('Karishma Sports')[0].sku, '7195');
+  assert.equal(named('Nikki Sports').length, 1, logs.join(' / '));
+  const [nikki] = named('Nikki Sports');
+  assert.deepEqual([nikki.sku, Number(nikki.mrp), nikki.status], ['7193', 67.5, 'ACTIVE']);
+  const pcs = catalog.variantsByProduct.get(nikki.product_id).filter((v) => v.color_id);
+  assert.deepEqual(pcs.map((v) => catalog.sizesById.get(v.size_id).size_name), ['28', '30', '32', '34', '36']);
+  assert.ok(pcs.every((v) => [0, 67.5].includes(Number(v.variant_mrp) || 0)), 'no size-wise increase');
+});
