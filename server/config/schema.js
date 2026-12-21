@@ -10,7 +10,7 @@
 //    bump SCHEMA_VERSION and add an entry to server/migrations/index.js.
 // =====================================================================
 
-export const SCHEMA_VERSION = 45;
+export const SCHEMA_VERSION = 46;
 
 const n = 'number';
 const b = 'boolean';
