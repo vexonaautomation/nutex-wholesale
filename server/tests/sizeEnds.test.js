@@ -48,14 +48,14 @@ async function setSizes(sku, names, adminCtx) {
 
 test('bras and sets end at 40; articles in the list keep their end size; nothing is deleted', async () => {
   const { adminCtx } = await setup();
-  await setSizes('7707', ALL_BRA_SIZES.slice(0, 12), adminCtx); // Sarita C-Cup: 28-50 on the site, list says 46
+  await setSizes('7707', ALL_BRA_SIZES.slice(0, 12), adminCtx); // Sarita C-Cup: 28-50 on the site, list says 50
   await setSizes('1110', ALL_BRA_SIZES, adminCtx); // Lavender 28-56, list says 56
   await setSizes('8004', ALL_BRA_SIZES.slice(0, 9), adminCtx); // Sunita 28-44, list says 44
 
   const res = await applySizeEnds();
   assert.deepEqual(res.skipped, []);
 
-  assert.equal((await sizesOf('7707')).names.at(-1), '46', 'in the list without a number: 46');
+  assert.equal((await sizesOf('7707')).names.at(-1), '50', 'Sarita keeps 50');
   assert.equal((await sizesOf('1110')).names.at(-1), '56', 'Lavender keeps 56');
   assert.equal((await sizesOf('8004')).names.at(-1), '44', 'Sunita keeps 44');
   await setSizes('2042', ALL_BRA_SIZES.slice(1, 9), adminCtx); // Sahin Set: 30-44 on the site, not in the list -> 40
@@ -68,7 +68,11 @@ test('bras and sets end at 40; articles in the list keep their end size; nothing
   const sarita = catalog.products.find((p) => p.sku === '7707');
   const size48 = catalog.sizes.find((s) => s.size_name === '48').size_id;
   const gone = (await sheetsService.read('Product_Variants', { fresh: true })).filter((v) => v.product_id === sarita.product_id && v.size_id === size48);
-  assert.ok(gone.length && gone.every((v) => v.status === 'INACTIVE'), 'size 48 is inactive, not deleted');
+  assert.ok(gone.length && gone.every((v) => v.status === 'ACTIVE'), 'Sarita 48 stays');
+  const sahinSize44 = catalog.sizes.find((s) => s.size_name === '44').size_id;
+  const sahin = catalog.products.find((p) => p.sku === '2042');
+  const removed = (await sheetsService.read('Product_Variants', { fresh: true })).filter((v) => v.product_id === sahin.product_id && v.size_id === sahinSize44);
+  assert.ok(removed.length && removed.every((v) => v.status === 'INACTIVE'), 'a removed size is inactive, not deleted');
   const inventory = await sheetsService.read('Inventory', { fresh: true });
   assert.ok(gone.every((v) => inventory.some((i) => i.variant_id === v.variant_id)), 'stock rows kept');
 });
@@ -108,6 +112,26 @@ test('migration v46: runs once, safe to run again, an empty site is left alone',
   await up({ sheets: sheetsService, logger });
   assert.equal((await getCatalog({ fresh: true })).products.map((p) => p.size_ids).join('|'), once, 'second run changes nothing');
   assert.ok(empty && adminCtx);
+});
+
+test('migration v47: Sarita and Saroj DX get 48 and 50 back (same variants, stock kept) if v46 had cut them to 46', async () => {
+  const { adminCtx } = await setup();
+  await setSizes('7707', ALL_BRA_SIZES.slice(0, 12), adminCtx);
+  const catalog = await getCatalog({ fresh: true });
+  const sarita = catalog.products.find((p) => p.sku === '7707');
+  const size50 = catalog.sizes.find((s) => s.size_name === '50').size_id;
+  // as the live site would have it after the first list: 50 priced by the owner, then cut to 46
+  const own = (await sheetsService.read('Product_Variants', { fresh: true })).filter((v) => v.product_id === sarita.product_id && v.size_id === size50);
+  await sheetsService.commit(own.map((v) => ({ op: 'update', sheet: 'Product_Variants', id: v.variant_id, patch: { variant_mrp: 185 } })));
+  await setSizes('7707', ALL_BRA_SIZES.slice(0, 10), adminCtx);
+  assert.equal((await sizesOf('7707')).active.at(-1), '46');
+  await MIGRATIONS.find((m) => m.version === 47).up({ sheets: sheetsService, logger });
+  const after = await sizesOf('7707');
+  assert.equal(after.names.at(-1), '50');
+  assert.equal(after.active.at(-1), '50');
+  const back = (await sheetsService.read('Product_Variants', { fresh: true })).filter((v) => v.product_id === sarita.product_id && v.size_id === size50 && v.status === 'ACTIVE');
+  assert.ok(back.length && back.every((v) => Number(v.variant_mrp) === Number(sarita.mrp) + 18), 'size 50 is back with the owner\'s price step (+18)');
+  assert.equal((await sheetsService.read('Product_Variants', { fresh: true })).filter((v) => v.product_id === sarita.product_id && v.size_id === size50).length, own.length, 'no duplicate variants');
 });
 
 test('the list: every named SKU has an end size of 42 or more', () => {

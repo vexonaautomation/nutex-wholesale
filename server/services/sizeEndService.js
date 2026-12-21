@@ -19,8 +19,8 @@ export const DEFAULT_END = 40;
 
 // SKU -> last size (owner's list)
 export const SIZE_ENDS = Object.freeze({
-  // no number written: 46
-  6139: 46, 7707: 46,
+  // Saroj DX and Sarita C-Cup: 50 (the owner corrected the first list, which had them at 46)
+  6139: 50, 7707: 50,
   // bras and sets
   '7192-AASHIMA': 44, 8019: 44, 7115: 44, 1130: 44, '1118-KALYANI': 44, 1110: 56, 8006: 44, 8021: 44, ROSSY: 44, 5144: 44,
   8010: 44, 8004: 44, 7409: 44, 7194: 44, '7194-JOY-SPORTS': 44, 7195: 44, 7190: 44, 7620: 48, 1125: 44, 1127: 44, 1128: 44,
@@ -36,6 +36,9 @@ export const NEW_SIZE_PLUS = Object.freeze({
   7620: { 46: 12, 48: 12 }, // bra: 42-44 +6, then +6 for every step as Sarita
   CELLO: { XXXL: 40, '4XL': 40 }, // gents underwear rule
   1119: { 42: 6, 44: 6 }, // bra rule
+  // Sarita: the owner's own steps (46-48 +12, 50 +18); only fills a size whose price is blank, so it
+  // matters only when sizes 48 and 50 had been cut and come back
+  7707: { 46: 12, 48: 12, 50: 18 },
 });
 
 const BRA = new Set(['padded-bra', 'sports-bra', 't-shirt-bra', 'everyday-bra', 'cotton-collection', 'print-collection']);

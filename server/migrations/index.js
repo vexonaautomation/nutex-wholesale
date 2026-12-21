@@ -621,6 +621,24 @@ export const MIGRATIONS = [
       }
     },
   },
+  {
+    // The owner corrected the list: Saroj DX and Sarita C-Cup end at 50, not
+    // 46. Runs the same size rules again: only what differs is changed, so
+    // sizes 48 and 50 of these two come back if v46 had already removed them
+    // (with their stock and their own price). Everything else stays as it is.
+    version: 47,
+    description: 'Saroj DX and Sarita C-Cup: last size 50',
+    async up({ sheets, logger }) {
+      if (!(await sheets.read('Products', { fresh: true })).length) return;
+      const { applySizeEnds } = await import('../services/sizeEndService.js');
+      try {
+        const res = await applySizeEnds();
+        logger.info(`Migration v47: sizes changed for ${res.updated.length} article(s)${res.skipped.length ? `; skipped: ${res.skipped.join('; ')}` : ''}`);
+      } catch (err) {
+        logger.error(`Migration v47: sizes not changed (${err.message}) - change them in Admin > Products > bulk sizes`);
+      }
+    },
+  },
 ];
 
 export const SIZE_MRP_LATE_SKUS = Object.freeze(['DOLLY', 'FORD1', 'KATEPANTY', 'STYLE']);
