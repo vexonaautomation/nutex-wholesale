@@ -603,6 +603,24 @@ export const MIGRATIONS = [
       }
     },
   },
+  {
+    // The owner's size list of 21-12-2026: bras, sets and panties end at size
+    // 40, the articles in the list at the size written there (services/
+    // sizeEndService.js). Sizes that go are only set inactive (stock rows stay);
+    // added sizes start with 0 stock. Free size articles are not touched.
+    version: 46,
+    description: 'Last size: 40 for bras, sets and panties, longer for the owner\'s list',
+    async up({ sheets, logger }) {
+      if (!(await sheets.read('Products', { fresh: true })).length) return;
+      const { applySizeEnds } = await import('../services/sizeEndService.js');
+      try {
+        const res = await applySizeEnds();
+        logger.info(`Migration v46: sizes changed for ${res.updated.length} article(s); prices of new sizes: ${res.priced.join(', ') || 'none'}${res.skipped.length ? `; skipped: ${res.skipped.join('; ')}` : ''}`);
+      } catch (err) {
+        logger.error(`Migration v46: sizes not changed (${err.message}) - change them in Admin > Products > bulk sizes`);
+      }
+    },
+  },
 ];
 
 export const SIZE_MRP_LATE_SKUS = Object.freeze(['DOLLY', 'FORD1', 'KATEPANTY', 'STYLE']);
