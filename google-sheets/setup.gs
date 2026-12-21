@@ -2,7 +2,7 @@
  * =====================================================================
  *  NUTEX WHOLESALE - Google Sheets database setup (Google Apps Script)
  * =====================================================================
- *  GENERATED from server/config/schema.js (schema v46).
+ *  GENERATED from server/config/schema.js (schema v47).
  *  Do not edit by hand - run "npm run gs:generate" after schema changes.
  *
  *  HOW TO USE
@@ -27,7 +27,7 @@
  * =====================================================================
  */
 
-var NUTEX_SCHEMA_VERSION = 46;
+var NUTEX_SCHEMA_VERSION = 47;
 var NUTEX_SPREADSHEET_NAME = 'NUTEX WHOLESALE DATABASE';
 
 /** Sheet name -> header row (column A is always the record's stable ID). */
@@ -192,7 +192,8 @@ var NUTEX_MIGRATIONS = [
   [43,"SKUs: Joy Sports 7194-JOY-SPORTS, Coco Sports 7194, Karishma Sports 7195"],
   [44,"Size-wise MRP rule for Dolly, Ford, Kate and Style panties"],
   [45,"New item: Nikki Sports 7193"],
-  [46,"Last size: 40 for bras, sets and panties, longer for the owner's list"]
+  [46,"Last size: 40 for bras, sets and panties, longer for the owner's list"],
+  [47,"Saroj DX and Sarita C-Cup: last size 50"]
 ];
 
 var NUTEX_MASTER_DATA = {
