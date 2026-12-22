@@ -415,7 +415,9 @@ export async function createDraftOrder(input, { ip, customerToken, baseUrl } = {
       updated_at: now,
     };
     // Orders sheet BD..BG: doer, bill link, (packing person later), customer type
-    Object.assign(order, orderSheetColumns(order, { existingRows: data.Existing_Customers, settings: catalog.settings, baseUrl }));
+    Object.assign(order, orderSheetColumns(order, {
+      existingRows: data.Existing_Customers, settings: catalog.settings, baseUrl, adminRows: data.Admin_Users,
+    }));
     const deltas = new Map(Object.entries(qtyMap(quote.lines)).map(([v, n]) => [v, { reserved: n }]));
     const inventory = inventoryDeltaOps(data.Inventory, deltas, { by: ACTOR.CUSTOMER });
 
