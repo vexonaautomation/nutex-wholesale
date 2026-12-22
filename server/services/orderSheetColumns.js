@@ -3,8 +3,8 @@
 // the type of customer.
 //  - customer_type: "Existing Customer" when the order's mobile (or its
 //    alternate number) is in the Existing_Customers list, else "Inbound Customer"
-//  - doer: fixed per type - Settings doer_existing_customer (Mayank since v38) /
-//    doer_inbound_customer (Mayank)
+//  - doer: the sub admin who made the order (e.g. Ramesh), else fixed per type -
+//    Settings doer_existing_customer (Mayank since v38) / doer_inbound_customer (Mayank)
 //  - bill_link: bill PDF that opens without a login (signed, does not expire)
 import { config } from '../config/env.js';
 import { CUSTOMER_TYPE } from '../config/constants.js';
@@ -47,12 +47,24 @@ export function billLink(orderId, baseUrl) {
   return base ? `${base}/api/admin-bill/${adminBillToken(orderId, { days: SHEET_LINK_DAYS })}` : '';
 }
 
+/** Name of the sub admin whose number placed the order ('' = a customer, the owner or an admin number). */
+export function subAdminDoer(order, adminRows) {
+  const m = normalizeMobile(order?.placed_by_mobile || '');
+  if (!m) return '';
+  const row = (adminRows || []).find((a) => a.role === 'SUB_ADMIN' && normalizeMobile(a.mobile || '') === m);
+  return String(row?.name || '').trim();
+}
+
 /** { customer_type, doer, bill_link } for one order. */
-export function orderSheetColumns(order, { existingRows, settings, baseUrl }) {
+export function orderSheetColumns(order, {
+  existingRows, settings, baseUrl, adminRows,
+}) {
   const existing = isExistingOrder(order, existingRows);
   return {
     customer_type: existing ? CUSTOMER_TYPE_LABEL.EXISTING : CUSTOMER_TYPE_LABEL.INBOUND,
-    doer: String((existing ? settings?.doer_existing_customer : settings?.doer_inbound_customer) || 'Mayank').trim(),
+    // the person who made the bill handles the order; otherwise the fixed name of the customer type
+    doer: subAdminDoer(order, adminRows)
+      || String((existing ? settings?.doer_existing_customer : settings?.doer_inbound_customer) || 'Mayank').trim(),
     bill_link: billLink(order.order_id, baseUrl),
   };
 }
