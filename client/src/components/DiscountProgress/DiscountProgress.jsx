@@ -13,7 +13,7 @@ export function DiscountProgress({ quote }) {
     return (
       <div className="progress-card">
         <div className="progress-head">
-          <strong className="row"><BadgePercent size={16} color="var(--brand-600)" /> Wholesale discount</strong>
+          <strong className="row"><BadgePercent size={16} color="var(--brand-600)" /> {quote.sample ? 'Sample discount' : 'Wholesale discount'}</strong>
           <span className="badge badge-success">{pct(quote.discount_percent)} OFF MRP</span>
         </div>
       </div>

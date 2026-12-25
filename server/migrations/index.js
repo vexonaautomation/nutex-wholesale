@@ -639,6 +639,12 @@ export const MIGRATIONS = [
       }
     },
   },
+  {
+    // Additive only: Orders.sample_order (blank for older orders = wholesale)
+    // + the sample_* settings with their defaults (25% off MRP, minimum 1000).
+    version: 48,
+    description: 'Sample section: sample orders with their own discount and minimum',
+  },
 ];
 
 export const SIZE_MRP_LATE_SKUS = Object.freeze(['DOLLY', 'FORD1', 'KATEPANTY', 'STYLE']);

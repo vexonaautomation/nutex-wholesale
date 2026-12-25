@@ -5,11 +5,23 @@ import { useCustomer } from './CustomerContext.jsx';
 
 const CartContext = createContext(null);
 
+// The wholesale cart and the Sample section cart never mix (different
+// discount and minimum): one is in use, the other waits in `saved`.
+const cartName = (sample) => (sample ? 'sample' : 'wholesale');
+const savedItems = (c, sample) => c.saved?.[cartName(sample)] || [];
+const switchCart = (c, sample) => (c.sample === sample ? c : {
+  ...c,
+  sample,
+  items: savedItems(c, sample),
+  saved: { ...c.saved, [cartName(c.sample === true)]: c.items, [cartName(sample)]: [] },
+});
+
 /**
  * Cart = list of { variant_id, product_id, qty } in the browser.
  * Every change triggers a SERVER quote (debounced) that recalculates prices,
  * discount slab, minimum order and stock. In "edit order" mode the quote is
  * computed against the existing unpaid order (its own reservations count).
+ * The Sample section has its own cart (cart.sample).
  */
 export function CartProvider({ children }) {
   const [cart, setCart] = useState(loadCart);
@@ -43,7 +55,7 @@ export function CartProvider({ children }) {
       const items = current.items.map(({ variant_id, qty }) => ({ variant_id, qty }));
       const q = current.editing
         ? (await orderApi.recalculate(current.editing.order_number, items)).quote
-        : await orderApi.quote(items, undefined, current.apply_discount === true);
+        : await orderApi.quote(items, undefined, current.apply_discount === true, current.sample === true);
       if (id === reqId.current) {
         setQuote(q);
         setQuoteError(null);
@@ -114,22 +126,43 @@ export function CartProvider({ children }) {
     });
   }, []);
 
-  const clear = useCallback(() => setCart({ items: [], editing: null }), []);
+  const clear = useCallback(() => setCart((c) => ({ ...c, items: [], editing: null, apply_discount: false })), []);
+  // Sample section <-> wholesale (never while an order is being edited)
+  const setSample = useCallback((on) => {
+    setCart((c) => (c.editing ? c : switchCart({ ...c, sample: c.sample === true }, on === true)));
+  }, []);
   // owner / main admin only (the server ignores it for everyone else)
   const setApplyDiscount = useCallback((on) => setCart((c) => ({ ...c, apply_discount: on === true })), []);
 
   const startEditOrder = useCallback((order) => {
-    setCart({
+    setCart((c) => ({
+      // the other cart (sample / wholesale) is kept for later
+      saved: (c.sample === true) === (order.sample === true) ? c.saved : { ...c.saved, [cartName(c.sample === true)]: c.items },
+      sample: order.sample === true,
       items: order.items.map((i) => ({ variant_id: i.variant_id, product_id: i.product_id, qty: i.qty })),
       editing: { order_number: order.order_number, less_packing: order.totals?.less_packing === true },
-    });
+    }));
   }, []);
 
-  const stopEditing = useCallback(() => setCart({ items: [], editing: null }), []);
+  const stopEditing = useCallback(() => setCart((c) => ({
+    ...c, editing: null, items: savedItems(c, c.sample === true), saved: { ...c.saved, [cartName(c.sample === true)]: [] },
+  })), []);
+
+  // the old total is of the other cart: never show it for this one
+  const sample = cart.sample === true;
+  const [quoteSample, setQuoteSample] = useState(sample);
+  if (quoteSample !== sample) {
+    setQuoteSample(sample);
+    setQuote(null);
+    setQuoting(cart.items.length > 0);
+  }
 
   const value = useMemo(() => ({
     items: cart.items,
     editing: cart.editing,
+    sample,
+    otherCount: savedItems(cart, !sample).length,
+    setSample,
     applyDiscount: cart.apply_discount === true,
     setApplyDiscount,
     count: cart.items.reduce((s, i) => s + i.qty, 0),
@@ -146,7 +179,7 @@ export function CartProvider({ children }) {
     clear,
     startEditOrder,
     stopEditing,
-  }), [cart, quote, quoting, quoteError, refreshQuote, addItems, setQty, setLineQty, removeItem, changeVariant, clear, setApplyDiscount, startEditOrder, stopEditing]);
+  }), [cart, sample, setSample, quote, quoting, quoteError, refreshQuote, addItems, setQty, setLineQty, removeItem, changeVariant, clear, setApplyDiscount, startEditOrder, stopEditing]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

@@ -16,19 +16,21 @@ const SORTS = [
   ['name', 'Name A–Z'],
 ];
 
-function Filters({ category, params, setParam }) {
+function Filters({ category, params, setParam, sample }) {
   const { groups, sizes, colors } = useStore();
   return (
     <div>
       <div className="filter-block">
         <h4>Categories</h4>
         <div className="filter-list">
-          <Link to="/shop" className={!category ? 'active' : ''}>All products</Link>
-          {groups.flatMap((g) => g.categories).map((c) => (
+          <Link to={sample ? '/sample' : '/shop'} className={!category ? 'active' : ''}>All products</Link>
+          {groups.flatMap((g) => g.categories).map((c) => (sample ? (
+            <Link key={c.category_id} to={`/sample?category=${encodeURIComponent(c.slug)}`} className={category?.slug === c.slug ? 'active' : ''}><span>{c.name}</span></Link>
+          ) : (
             <Link key={c.category_id} to={`/category/${c.slug}`} className={category?.slug === c.slug ? 'active' : ''}>
               <span>{c.name}</span><span className="soft">{c.product_count}</span>
             </Link>
-          ))}
+          )))}
         </div>
       </div>
       {sizes.length > 0 && (
@@ -65,13 +67,15 @@ function Filters({ category, params, setParam }) {
   );
 }
 
-export default function Shop({ category = null }) {
+/** `sample` = the Sample section (its page passes the heading in `intro`). */
+export default function Shop({ category = null, sample = false, intro = null }) {
   const [params, setParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const { settings } = useStore();
   const page = Number(params.get('page') || 1);
   const query = {
     category: category?.slug,
+    sell: sample ? 'pcs' : undefined,
     q: params.get('q'),
     size: params.get('size'),
     color: params.get('color'),
@@ -84,7 +88,7 @@ export default function Shop({ category = null }) {
 
   const company = settings?.company_name || 'Nutex';
   useSeo({
-    title: category ? `${category.seo_title || `${category.name} Wholesale`} | ${company}` : `Shop Wholesale Innerwear | ${company}`,
+    title: sample ? `Order Samples | ${company}` : category ? `${category.seo_title || `${category.name} Wholesale`} | ${company}` : `Shop Wholesale Innerwear | ${company}`,
     description: category?.seo_description || category?.description || `Browse ${company}'s wholesale catalogue of bras, panties, lingerie sets, camisoles and men's innerwear.`,
   });
 
@@ -100,15 +104,16 @@ export default function Shop({ category = null }) {
 
   return (
     <div className="container page">
+      {intro}
       <nav className="crumbs" aria-label="Breadcrumb">
         <Link to="/">Home</Link><span>/</span>
-        {category ? <><Link to="/shop">Shop</Link><span>/</span><span>{category.name}</span></> : <span>Shop</span>}
+        {sample ? <span>Sample</span> : category ? <><Link to="/shop">Shop</Link><span>/</span><span>{category.name}</span></> : <span>Shop</span>}
       </nav>
-      <h1 className="page-title">{category ? category.name : params.get('q') ? `Results for “${params.get('q')}”` : 'All products'}</h1>
-      {category?.description && <p className="muted" style={{ maxWidth: 720 }}>{category.description}</p>}
+      <h1 className="page-title">{sample ? <>Samples{category ? ` - ${category.name}` : ''}{params.get('q') ? ` - “${params.get('q')}”` : ''}</> : category ? category.name : params.get('q') ? `Results for “${params.get('q')}”` : 'All products'}</h1>
+      {!sample && category?.description && <p className="muted" style={{ maxWidth: 720 }}>{category.description}</p>}
 
       <div className="shop-layout mt-3">
-        <aside className="filters" aria-label="Filters"><Filters category={category} params={params} setParam={setParam} /></aside>
+        <aside className="filters" aria-label="Filters"><Filters sample={sample} category={category} params={params} setParam={setParam} /></aside>
         <div>
           <div className="toolbar">
             <div className="row wrap">
@@ -125,7 +130,7 @@ export default function Shop({ category = null }) {
             </select>
           </div>
           {loading ? <ProductGridSkeleton /> : error ? <ErrorState error={error} onRetry={reload} /> : !data.items.length ? (
-            <EmptyState icon={SearchX} title="No products found" action={<Link to="/shop" className="btn">View all products</Link>}>
+            <EmptyState icon={SearchX} title="No products found" action={<Link to={sample ? '/sample' : '/shop'} className="btn">View all products</Link>}>
               Try removing a filter or searching for a different product name or SKU.
             </EmptyState>
           ) : (
@@ -143,7 +148,7 @@ export default function Shop({ category = null }) {
         </div>
       </div>
       <Drawer open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filters" side="left" footer={<button type="button" className="btn btn-primary btn-block" onClick={() => setFiltersOpen(false)}>Show products</button>}>
-        <Filters category={category} params={params} setParam={setParam} />
+        <Filters sample={sample} category={category} params={params} setParam={setParam} />
       </Drawer>
     </div>
   );

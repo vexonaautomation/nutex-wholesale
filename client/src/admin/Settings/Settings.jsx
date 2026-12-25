@@ -221,6 +221,15 @@ export default function Settings() {
         </select>
       </Field>
       <Field label="GST % included in prices" hint="Only the line “5% GST included” is shown on the bill, checkout and order totals - no GST amount. 0 = not shown."><input className="input" inputMode="decimal" value={draft.gst_percent ?? ''} onChange={set('gst_percent')} /></Field>
+      <h4 className="span-2 mb-0 mt-2">Sample section</h4>
+      <Field label="Sample section on the website" hint="Loose pieces for new and existing customers, with its own cart. These rules apply to sample orders only." className="span-2">
+        <select className="select" value={String(draft.sample_enabled !== false)} onChange={(e) => setDraft((d) => ({ ...d, sample_enabled: e.target.value === 'true' }))}>
+          <option value="true">ON - customers can order samples</option>
+          <option value="false">OFF - hide the Sample section</option>
+        </select>
+      </Field>
+      <Field label="Sample discount % (off MRP)"><input className="input" inputMode="decimal" value={draft.sample_discount_percent ?? ''} onChange={set('sample_discount_percent')} /></Field>
+      <Field label="Minimum sample order ₹" hint="Checked on the final value after the sample discount."><input className="input" inputMode="decimal" value={draft.sample_minimum_order_value ?? ''} onChange={set('sample_minimum_order_value')} /></Field>
       <h4 className="span-2 mb-0 mt-2">Existing customers</h4>
       <Field label="Minimum order for existing customers ₹" hint="0 = no minimum (any quantity). Can be overridden per customer in Existing Customers."><input className="input" inputMode="decimal" value={draft.existing_customer_minimum_order_value ?? ''} onChange={set('existing_customer_minimum_order_value')} /></Field>
       <Field label="Verify existing customers with WhatsApp OTP" hint="Recommended ON. OFF = the mobile number alone is enough (less secure).">

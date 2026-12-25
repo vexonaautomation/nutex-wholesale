@@ -41,7 +41,7 @@ export function OrderTotals({ totals }) {
       </div>
       <div className="summary-row">
         <span>Minimum order (at time of order)</span>
-        <strong>{totals.customer_type === 'EXISTING' && !Number(totals.minimum_order_value) ? 'Not applicable (existing customer)' : formatINR(totals.minimum_order_value)}</strong>
+        <strong>{(totals.customer_type === 'EXISTING' || totals.sample) && !Number(totals.minimum_order_value) ? (totals.sample ? 'Not applicable' : 'Not applicable (existing customer)') : formatINR(totals.minimum_order_value)}</strong>
       </div>
       {Number(totals.packing_deduction) > 0 && (
         <div className="summary-row"><span>Less: Packing charges{totals.less_packing ? ' (chosen by the customer)' : ''}</span><strong style={{ color: 'var(--success-700)' }}>− {formatINR(totals.packing_deduction)}</strong></div>

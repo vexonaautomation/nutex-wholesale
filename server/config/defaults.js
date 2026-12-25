@@ -45,6 +45,11 @@ export const DEFAULT_SETTINGS = [
   { key: 'gst_percent', value: 5, type: 'number', public: true, description: 'GST % included in the prices. Only the line "5% GST included" is shown (no GST amount) on the bill, checkout and order totals. 0 = not shown.' },
   { key: 'reservation_expiry_hours', value: 72, type: 'number', public: true, description: 'Unpaid orders (no payment submitted) are auto-cancelled after this many hours and their stock released. 0 = never.' },
 
+  // ---- Sample section (own cart; wholesale orders are not affected) ----
+  { key: 'sample_enabled', value: true, type: 'boolean', public: true, description: 'Show the Sample section on the website: loose pieces of any article that is sold in pieces, for new and existing customers.' },
+  { key: 'sample_discount_percent', value: 25, type: 'number', public: true, description: 'Discount % off MRP on sample orders (same for every customer and article).' },
+  { key: 'sample_minimum_order_value', value: 1000, type: 'number', public: true, description: 'Minimum FINAL payable (after the sample discount) of a sample order.' },
+
   // ---- Existing customers (listed in the Existing_Customers sheet) ----
   { key: 'existing_customer_minimum_order_value', value: 0, type: 'number', public: true, description: 'Minimum order for verified existing customers (0 = no minimum). A value in the Existing_Customers sheet overrides this per customer.' },
   { key: 'admin_order_mobiles', value: '', type: 'string', public: false, description: 'Admin / staff mobile numbers (comma separated). They log in like an existing customer and can enter the mobile number of the customer at checkout - the order and bill then show that customer number.' },

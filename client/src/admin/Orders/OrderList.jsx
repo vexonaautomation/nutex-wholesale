@@ -27,13 +27,14 @@ export default function OrderList() {
   const [orderStatus, setOrderStatus] = useState(params.get('status') || '');
   const [paymentStatus, setPaymentStatus] = useState('');
   const [customerType, setCustomerType] = useState('');
+  const [section, setSection] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [page, setPage] = useState(1);
   const dq = useDebounce(q, 300);
   const { data, loading, error, reload } = useAsync(
-    () => adminApi.get(`/orders${qs({ q: dq, order_status: orderStatus, payment_status: paymentStatus, customer_type: customerType, placed_by: placedBy, from, to, page, limit: 50 })}`),
-    [dq, orderStatus, paymentStatus, customerType, placedBy, from, to, page],
+    () => adminApi.get(`/orders${qs({ q: dq, order_status: orderStatus, payment_status: paymentStatus, customer_type: customerType, section, placed_by: placedBy, from, to, page, limit: 50 })}`),
+    [dq, orderStatus, paymentStatus, customerType, section, placedBy, from, to, page],
   );
   const counts = data?.counts;
 
@@ -55,6 +56,11 @@ export default function OrderList() {
         <select className="select" value={paymentStatus} onChange={(e) => { setPaymentStatus(e.target.value); setPage(1); }} aria-label="Payment status">
           <option value="">All payment statuses</option>
           {Object.entries(PAYMENT_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+        </select>
+        <select className="select" value={section} onChange={(e) => { setSection(e.target.value); setPage(1); }} aria-label="Sample or wholesale orders">
+          <option value="">Sample + wholesale orders</option>
+          <option value="sample">Sample orders only</option>
+          <option value="wholesale">Wholesale orders only</option>
         </select>
         <select className="select" value={customerType} onChange={(e) => { setCustomerType(e.target.value); setPage(1); }} aria-label="Customer type">
           <option value="">New + existing customers</option>
@@ -85,7 +91,7 @@ export default function OrderList() {
                   <tr key={o.order_id} className="is-clickable" onClick={() => navigate(`/admin/orders/${o.order_id}`)}>
                     <td className="cell-main">{o.order_number}</td>
                     <td className="small nowrap">{formatDateTime(o.created_at)}</td>
-                    <td><div className="cell-main">{o.business_name} {o.customer_type === 'EXISTING' && <span className="badge badge-success">Existing</span>}</div><div className="cell-sub">{o.customer_name}</div></td>
+                    <td><div className="cell-main">{o.business_name} {o.sample_order && <span className="badge badge-gold">Sample</span>} {o.customer_type === 'EXISTING' && <span className="badge badge-success">Existing</span>}</div><div className="cell-sub">{o.customer_name}</div></td>
                     <td className="small">{o.mobile}</td>
                     <td className="small">{o.city}</td>
                     <td className="right num"><strong>{formatINR(o.final_payable)}</strong>{o.less_packing && <div><span className="badge badge-gold packing-flag" title="Customer chose to less packing charges">− packing {formatINR(o.packing_deduction)}</span></div>}</td>

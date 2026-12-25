@@ -123,6 +123,7 @@ export default function Order() {
           <span className="eyebrow">Order placed {formatDateTime(order.created_at)}</span>
           <h1 className="order-no">{order.order_number}</h1>
           <div className="row wrap mt-1">
+            {order.sample && <span className="badge badge-gold">Sample order</span>}
             {offline && order.order_status === 'PAYMENT_PENDING'
               ? <span className="badge badge-warning">Awaiting confirmation</span>
               : <StatusBadge status={order.order_status} />}

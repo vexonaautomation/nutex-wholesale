@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { BadgeCheck, ChevronDown, Menu, Search, ShoppingBag, Package, PackageSearch, ChevronRight, Sparkles, UserRound } from 'lucide-react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { BadgeCheck, ChevronDown, Menu, Search, ShoppingBag, Package, PackageSearch, ChevronRight, Shirt, Sparkles, UserRound } from 'lucide-react';
 import { useStore } from '../../context/StoreContext.jsx';
 import { useCart } from '../../context/CartContext.jsx';
 import { useCustomer } from '../../context/CustomerContext.jsx';
@@ -43,6 +43,7 @@ export function Header() {
   const cart = useCart();
   const customer = useCustomer();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [q, setQ] = useState('');
   const wa = waNumber(settings);
@@ -50,14 +51,16 @@ export function Header() {
   // existing customers: their own minimum, else the one in Settings (0 = no minimum)
   const existingMin = Number(customer.auth?.minimum_order_value ?? settings?.existing_customer_minimum_order_value) || 0;
   const loginMin = Number(settings?.existing_customer_minimum_order_value) || 0;
+  const sampleOn = settings?.sample_enabled !== false;
+  const sampleTerms = `${Number(settings?.sample_discount_percent) || 0}% off MRP · minimum ${formatINR(settings?.sample_minimum_order_value || 0)}`;
   const announcement = settings?.announcement_text
-    || (settings ? (customer.isExisting
+    || (settings && !cart.sample ? (customer.isExisting
       ? `Welcome back · Existing customer - ${existingMin > 0 ? `minimum order ${formatINR(existingMin)}` : 'no minimum order'} · ${discountHeadline(settings, slabs)}`
       : `Wholesale only · Minimum order ${formatINR(settings.minimum_order_value)} (final value after discount)`) : '');
 
   const onSearch = (e) => {
     e.preventDefault();
-    navigate(`/shop${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`);
+    navigate(`${cart.sample ? '/sample' : '/shop'}${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`);
     setMenuOpen(false);
   };
 
@@ -78,6 +81,7 @@ export function Header() {
           <nav className="main-nav" aria-label="Main">
             <NavLink to="/shop" end>Shop All</NavLink>
             <NavLink to="/online" className="nav-online"><Sparkles size={14} /> Online</NavLink>
+            {sampleOn && <NavLink to="/sample" className="nav-sample">Sample</NavLink>}
             {groups.map((g) => (
               <div className="nav-group" key={g.name}>
                 <button type="button" aria-haspopup="true">{titleCase(g.name)} <ChevronDown size={14} /></button>
@@ -126,6 +130,17 @@ export function Header() {
           </form>
         </div>
       </header>
+      {/* the Sample page itself shows these terms in its heading */}
+      {cart.sample && !cart.editing && pathname !== '/sample' && (
+        <div className="edit-banner sample-banner">
+          <div className="container">
+            <strong>Sample order</strong>
+            <span>{sampleTerms}</span>
+            <span className="grow" />
+            <Link className="btn btn-sm" to="/shop">Go to wholesale</Link>
+          </div>
+        </div>
+      )}
       {cart.editing && (
         <div className="edit-banner">
           <div className="container">
@@ -151,6 +166,7 @@ export function Header() {
       <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu" side="left">
         <nav className="mobile-nav" onClick={(e) => e.target.closest('a') && setMenuOpen(false)}>
           <Link to="/online" className="mobile-nav-online"><span><Sparkles size={16} /> Online Collection</span> <ChevronRight size={16} /></Link>
+          {sampleOn && <Link to="/sample" className="mobile-nav-online"><span><Shirt size={16} /> Order samples</span> <ChevronRight size={16} /></Link>}
           <Link to="/shop">Shop all products <ChevronRight size={16} /></Link>
           {groups.map((g) => (
             <div key={g.name}>

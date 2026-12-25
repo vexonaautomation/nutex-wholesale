@@ -28,7 +28,7 @@ export async function quoteCart(req, res) {
   // owner / main admin: no discount unless "Give discount" is ticked
   const noDiscount = customer.main_admin === true && req.body.apply_discount !== true;
   res.json(buildQuote({
-    items: req.body.items, catalog, customer, noDiscount,
+    items: req.body.items, catalog, customer, noDiscount, sample: req.body.sample === true,
   }));
 }
 

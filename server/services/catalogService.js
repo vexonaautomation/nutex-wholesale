@@ -271,7 +271,7 @@ export function findProduct(catalog, idOrSlug) {
 
 export function queryProducts(catalog, params = {}) {
   const {
-    category, q, featured, size, color, in_stock: inStockOnly, sort = 'featured', page = 1, limit = 24, parent, collection,
+    category, q, featured, size, color, in_stock: inStockOnly, sort = 'featured', page = 1, limit = 24, parent, collection, sell,
   } = params;
   const cat = category ? catalog.categoriesBySlug.get(category) || catalog.categoriesById.get(category) : null;
   if (category && !cat) return { items: [], total: 0, page: 1, limit: Number(limit) || 24 };
@@ -286,6 +286,8 @@ export function queryProducts(catalog, params = {}) {
     .map((p) => serializeProduct(catalog, p));
   if (size) items = items.filter((p) => p.sizes.some((s) => s.size_id === size));
   if (color) items = items.filter((p) => p.colors.some((c) => c.color_id === color));
+  // Sample section: only articles sold in loose pieces
+  if (sell === 'pcs') items = items.filter((p) => p.can_pcs);
   if (String(inStockOnly) === 'true') items = items.filter((p) => p.in_stock);
   const sorters = {
     featured: (a, b) => Number(b.featured) - Number(a.featured) || Number(b.in_stock) - Number(a.in_stock) || (a.sort_order ?? 1e9) - (b.sort_order ?? 1e9),

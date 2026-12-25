@@ -194,6 +194,7 @@ export default function Checkout() {
         client_final_payable: quote.final_payable,
         less_packing: packingOff > 0,
         apply_discount: cart.applyDiscount,
+        sample: cart.sample,
       });
       saveOrderAccess(res.order_number, res.access_token, { final_payable: res.order?.totals?.final_payable, business: form.business_name });
       if (!isAdmin) {
@@ -231,7 +232,7 @@ export default function Checkout() {
         <span className="step-pill on"><i>2</i> Details</span><span className="step-sep" />
         <span className="step-pill"><i>3</i> {onlinePay ? 'Payment' : 'Confirmation'}</span>
       </div>
-      <h1 className="page-title">Checkout</h1>
+      <h1 className="page-title">{cart.sample ? 'Sample order checkout' : 'Checkout'}</h1>
       <form className="two-col mt-2" onSubmit={submit} noValidate>
         <div className="stack" style={{ gap: 18 }}>
           <section className="card card-pad">

@@ -42,7 +42,7 @@ export function customerOrderMessage({ order, items, settings, orderLink, billLi
   const support = supportNumber(settings.whatsapp_number);
   const name = order.customer_name_snapshot || order.business_name_snapshot;
   return [
-    `*${settings.company_name || 'Nutex'}* - Order received ✅`,
+    `*${settings.company_name || 'Nutex'}* - ${order.sample_order === true ? 'Sample order' : 'Order'} received ✅`,
     '',
     `Namaste ${name} ji,`,
     'Aapka order mil gaya hai. Dhanyavaad!',

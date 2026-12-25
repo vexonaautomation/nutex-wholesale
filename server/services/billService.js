@@ -113,7 +113,7 @@ export function buildBill({
   const totalBoxes = list.reduce((s, r) => s + r.boxes, 0);
   const subtotal = round2(list.reduce((s, r) => s + r.amount, 0));
   return {
-    title: String(settings.bill_title || 'ESTIMATE').trim() || 'ESTIMATE',
+    title: `${String(settings.bill_title || 'ESTIMATE').trim() || 'ESTIMATE'}${order.sample_order === true ? ' - SAMPLE' : ''}`,
     company: {
       name: settings.company_name || '',
       gstin: settings.company_gstin || '',
@@ -482,6 +482,7 @@ export async function packingSlip(idOrNumber, { packerName } = {}) {
     order, items: activeItems(bundle.items, order.order_id), settings, productSkus, names,
   });
   const notes = [
+    order.sample_order === true && 'SAMPLE ORDER.',
     order.order_notes && `Customer note: ${String(order.order_notes).trim()}`,
     order.less_packing === true && 'Customer chose "less packing charges".',
     order.customer_type_snapshot === 'EXISTING' ? 'Existing customer.' : '',
