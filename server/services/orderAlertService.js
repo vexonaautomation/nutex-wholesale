@@ -52,7 +52,7 @@ export function newOrderMessage({ order, items, link, adminLink, placedBy }) {
   const { articles, pcs } = orderCounts(items);
   const party = order.business_name_snapshot || order.customer_name_snapshot;
   return [
-    '*Nutex - new order*',
+    order.sample_order === true ? '*Nutex - new SAMPLE order*' : '*Nutex - new order*',
     `Order: ${order.order_number}`,
     `Party: ${party}${order.business_name_snapshot && order.customer_name_snapshot ? ` (${order.customer_name_snapshot})` : ''}`,
     `City: ${[order.city_snapshot, order.state_snapshot, order.country_snapshot].filter(Boolean).join(', ') || '-'}`,

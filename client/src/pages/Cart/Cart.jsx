@@ -51,11 +51,18 @@ function VariantPicker({ line, options: all, onChange }) {
 
 // "Cart | Pending orders" tabs on top of the cart page
 function CartTabs({ count }) {
+  const cart = useCart();
+  const name = cart.sample ? 'Sample cart' : 'Cart';
   const { orders } = useMyOrders();
   const pending = orders.filter((o) => o.group === 'PENDING').length;
   return (
     <div className="cart-tabs" role="tablist" aria-label="Cart and orders">
-      <span className="cart-tab is-on" role="tab" aria-selected="true"><ShoppingBag /> Cart{count ? ` (${count})` : ''}</span>
+      <span className="cart-tab is-on" role="tab" aria-selected="true"><ShoppingBag /> {name}{count ? ` (${count})` : ''}</span>
+      {(cart.sample || cart.otherCount > 0) && (
+        <button type="button" className="cart-tab" role="tab" aria-selected="false" onClick={() => cart.setSample(!cart.sample)}>
+          <ShoppingBag /> {cart.sample ? 'Wholesale cart' : 'Sample cart'}{cart.otherCount ? ` (${cart.otherCount})` : ''}
+        </button>
+      )}
       <Link to="/my-orders" className="cart-tab" role="tab" aria-selected="false">
         <Package /> Pending orders {pending > 0 && <span className="cart-tab-count">{pending}</span>}
       </Link>
@@ -96,8 +103,8 @@ export default function Cart() {
     return (
       <div className="container page">
         <CartTabs count={0} />
-        <EmptyState icon={ShoppingBag} title="Your cart is empty" action={<Link to="/shop" className="btn btn-primary">Browse products</Link>}>
-          Add products by colour and size, or choose mix-colour boxes.
+        <EmptyState icon={ShoppingBag} title={cart.sample ? 'Your sample cart is empty' : 'Your cart is empty'} action={<Link to={cart.sample ? '/sample' : '/shop'} className="btn btn-primary">Browse products</Link>}>
+          {cart.sample ? 'Add samples by colour and size.' : 'Add products by colour and size, or choose mix-colour boxes.'}
         </EmptyState>
       </div>
     );
@@ -114,7 +121,7 @@ export default function Cart() {
     <div className="container page">
       {!cart.editing && <CartTabs count={cart.items.length} />}
       <div className="row-between wrap">
-        <h1 className="page-title mb-0">{cart.editing ? `Edit order ${cart.editing.order_number}` : `Your cart (${cart.items.length} ${cart.items.length === 1 ? 'item' : 'items'})`}</h1>
+        <h1 className="page-title mb-0">{cart.editing ? `Edit order ${cart.editing.order_number}` : `${cart.sample ? 'Your sample cart' : 'Your cart'} (${cart.items.length} ${cart.items.length === 1 ? 'item' : 'items'})`}</h1>
         {!cart.editing && <button type="button" className="btn btn-sm btn-danger" onClick={clearCart}><XCircle /> Clear cart</button>}
       </div>
       <p className="muted">Prices, discounts and stock are calculated live by our system.</p>
@@ -156,13 +163,13 @@ export default function Cart() {
             </div>
           ))}
           <div className="row-between mt-2 wrap">
-            <Link to="/shop" className="btn btn-sm">Continue shopping</Link>
+            <Link to={cart.sample ? '/sample' : '/shop'} className="btn btn-sm">Continue shopping</Link>
             <button type="button" className="btn btn-sm btn-ghost" onClick={cart.refreshQuote}>{cart.quoting ? <Spinner small /> : <RefreshCw />} Refresh prices</button>
           </div>
         </div>
 
         <aside className="sticky-col stack">
-          {!cart.editing && <ExistingCustomerPrompt />}
+          {!cart.editing && !cart.sample && <ExistingCustomerPrompt />}
           <div className="card card-pad">
             <CartSummary quote={quote} lessPacking={packingOff} />
           </div>
@@ -196,7 +203,7 @@ export default function Cart() {
           {!quote?.can_checkout && quote && !quote.minimum_order_met && (
             <p className="small muted center" style={{ textAlign: 'center' }}>
               Checkout unlocks when your final payable total reaches {formatINR(quote.minimum_order_value)}
-              {quote.customer_type !== 'EXISTING' ? ' - or verify as an existing customer above.' : '.'}
+              {!quote.sample && quote.customer_type !== 'EXISTING' ? ' - or verify as an existing customer above.' : '.'}
             </p>
           )}
         </aside>

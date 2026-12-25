@@ -264,6 +264,7 @@ const totalsView = (o, settings = {}) => ({
   total_boxes: o.total_boxes,
   minimum_order_value: o.minimum_order_value_snapshot,
   minimum_order_met: o.minimum_order_met,
+  sample: o.sample_order === true,
   customer_type: o.customer_type_snapshot || CUSTOMER_TYPE.NEW,
 });
 
@@ -287,6 +288,7 @@ export function customerOrderView({ order, items, payments, history }, settings 
     created_at: order.created_at,
     updated_at: order.updated_at,
     order_status: order.order_status,
+    sample: order.sample_order === true,
     status_label: customerStatusLabel(order),
     payment_status: order.payment_status,
     payment_mode: isOfflineOrder(order) ? PAYMENT_MODE.OFFLINE : PAYMENT_MODE.ONLINE,
@@ -362,11 +364,13 @@ export async function createDraftOrder(input, { ip, customerToken, baseUrl } = {
     // an admin number orders for customers: existing-customer rules on the customer's number
     const sameNumber = verified.existing && (verified.admin || (verified.numbers || [verified.mobile]).includes(input.customer.mobile));
     // owner / main admin: every item at MRP unless "Give discount" is ticked
-    const noDiscount = verified.main_admin === true && input.apply_discount !== true;
+    const sample = input.sample === true;
+    if (sample && catalog.settings.sample_enabled === false) throw badRequest('Sample orders are closed at the moment.');
+    const noDiscount = !sample && verified.main_admin === true && input.apply_discount !== true;
     const quote = buildQuote({
-      items: input.items, catalog, customer: sameNumber ? verified : null, noDiscount,
+      items: input.items, catalog, customer: sameNumber ? verified : null, noDiscount, sample,
     });
-    if (verified.existing && !sameNumber && !quote.minimum_order_met) {
+    if (!sample && verified.existing && !sameNumber && !quote.minimum_order_met) {
       throw unprocessable('MIN_ORDER_NOT_MET', `The minimum order exemption applies only to your verified number ${maskMobile(verified.mobile)}. Use that mobile number to order without the minimum.`);
     }
     assertQuoteOrderable(quote, input.client_final_payable);
@@ -411,6 +415,7 @@ export async function createDraftOrder(input, { ip, customerToken, baseUrl } = {
       // admin number that placed it for the customer (the bill shows the customer's mobile)
       placed_by_mobile: verified.admin ? verified.mobile : '',
       no_discount: noDiscount,
+      sample_order: sample,
       created_at: now,
       updated_at: now,
     };
@@ -425,7 +430,7 @@ export async function createDraftOrder(input, { ip, customerToken, baseUrl } = {
       ...inventory.ops,
       { op: 'append', sheet: 'Orders', rows: [order] },
       ...itemOps(order, 1, quote, now),
-      historyOp(order, '', ORDER_STATUS.PAYMENT_PENDING, ACTOR.CUSTOMER, customerId, 'Order placed - awaiting payment'),
+      historyOp(order, '', ORDER_STATUS.PAYMENT_PENDING, ACTOR.CUSTOMER, customerId, sample ? 'Sample order placed - awaiting payment' : 'Order placed - awaiting payment'),
       ...customerOps,
       auditOp({
         actorType: ACTOR.CUSTOMER, ip, action: AUDIT_ACTION.ORDER_CREATED, entity_type: 'Order', entity_id: order.order_id,
@@ -550,7 +555,7 @@ export async function updateOrderItems(orderNumber, token, { items, client_final
     const held = order.stock_state === STOCK_STATE.RESERVED ? qtyMap(current) : {};
     const catalog = buildCatalog(data);
     const quote = buildQuote({
-      items, catalog, heldByOrder: held, customer: existingCustomerForOrder(catalog, order), noDiscount: order.no_discount === true,
+      items, catalog, heldByOrder: held, customer: existingCustomerForOrder(catalog, order), noDiscount: order.no_discount === true, sample: order.sample_order === true,
     });
     assertQuoteOrderable(quote, clientFinal);
 
@@ -596,6 +601,7 @@ export async function recalculateOrder(orderNumber, token, { items } = {}) {
     heldByOrder: held,
     customer: existingCustomerForOrder(catalog, bundle.order),
     noDiscount: bundle.order.no_discount === true,
+    sample: bundle.order.sample_order === true,
   });
   return { editable, locked: bundle.order.locked === true, quote };
 }
@@ -619,6 +625,7 @@ export async function lockOrder(orderNumber, token, { ip } = {}) {
 
 // ------------------------------------------------------------------- admin
 const orderSummary = (o, names = new Map()) => ({
+  sample_order: o.sample_order === true,
   order_id: o.order_id,
   order_number: o.order_number,
   created_at: o.created_at,
@@ -643,7 +650,7 @@ const orderSummary = (o, names = new Map()) => ({
 });
 
 export async function listOrdersAdmin({
-  q, order_status: orderStatus, payment_status: paymentStatus, customer_type: customerType, locked, from, to, placed_by: placedBy, page = 1, limit = 50,
+  q, order_status: orderStatus, payment_status: paymentStatus, customer_type: customerType, section, locked, from, to, placed_by: placedBy, page = 1, limit = 50,
 } = {}) {
   const [orders, names] = await Promise.all([sheetsService.read('Orders', { fresh: true }), adminNamesByMobile()]);
   const by = String(placedBy || '').trim();
@@ -658,6 +665,8 @@ export async function listOrdersAdmin({
     if (orderStatus && o.order_status !== orderStatus) return false;
     if (paymentStatus && o.payment_status !== paymentStatus) return false;
     if (customerType && (o.customer_type_snapshot || CUSTOMER_TYPE.NEW) !== customerType) return false;
+    if (section === 'sample' && o.sample_order !== true) return false;
+    if (section === 'wholesale' && o.sample_order === true) return false;
     if (locked === 'true' && !o.locked) return false;
     if (locked === 'false' && o.locked) return false;
     // "customer" = placed by the customer, "team" = any admin number, else that number
@@ -994,6 +1003,7 @@ const adminEditQuote = ({
   order, current, items, catalog, reprice = false,
 }) => buildQuote({
   items, catalog, heldByOrder: qtyMap(current), customer: orderCustomerRules(order), keep: keptLines(current, { reprice }), noDiscount: order.no_discount === true,
+  sample: order.sample_order === true && { minimum_order_value: Number(order.minimum_order_value_snapshot) || 0 },
 });
 
 /** Admin item edit preview (no writes; cached catalog - the save checks again). */
@@ -1037,8 +1047,8 @@ export async function orderProductOptionsAdmin(id, { q } = {}) {
       product_name: p.product_name,
       sku: p.sku,
       image: productImages(catalog, p)[0]?.url || '',
-      pcs_allowed: pcsAllowedFor(customer, catalog.settings, p),
-      options: variantOptions(catalog, p, held, customer),
+      pcs_allowed: order.sample_order === true || pcsAllowedFor(customer, catalog.settings, p),
+      options: variantOptions(catalog, p, held, customer, order.sample_order === true),
     })),
   };
 }

@@ -21,6 +21,15 @@ export function priceModeFor(settings, loggedIn) {
   return loggedIn ? settings?.price_display_mode || 'SHOW_BOTH' : 'SHOW_MRP';
 }
 
+/**
+ * Discount % and price display for a product: in the Sample section the
+ * sample discount for everybody, else the normal wholesale rules.
+ */
+export function productPricing(product, settings, cart, loggedIn) {
+  if (cart?.sample) return { percent: Number(settings?.sample_discount_percent) || 0, mode: 'SHOW_BOTH' };
+  return { percent: displayDiscountPercent(product, settings, cart?.quote), mode: priceModeFor(settings, loggedIn) };
+}
+
 export function wholesaleOf(mrp, percent) {
   return Math.round(Number(mrp) * (100 - Number(percent))) / 100;
 }

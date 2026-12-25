@@ -223,6 +223,7 @@ export default function OrderDetail() {
       <div className="row wrap mb-2">
         <StatusBadge status={order.order_status} />
         <StatusBadge kind="payment" status={order.payment_status} />
+        {order.sample_order && <span className="badge badge-gold">SAMPLE ORDER</span>}
         {order.locked ? <span className="badge badge-dark"><Lock /> Locked {order.locked_at && `· ${formatDateTime(order.locked_at)}`}</span> : <span className="badge badge-outline"><LockOpen /> Editable by customer</span>}
         <span className="badge badge-outline">Stock: {order.stock_state}</span>
         {order.payment_mode_snapshot === 'OFFLINE' && <span className="badge badge-gold">No online payment - confirm with the customer</span>}

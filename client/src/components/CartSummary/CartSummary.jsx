@@ -18,8 +18,8 @@ export function CartSummary({ quote, title = 'Order summary', lessPacking = 0 })
       <div className="summary-row"><span>Discount amount</span><strong style={{ color: 'var(--success-700)' }}>− {formatINR(quote.discount_amount)}</strong></div>
       <div className="summary-row"><span>Total quantity</span><strong>{quote.total_qty} {quote.total_pieces !== quote.total_qty ? `(${quote.total_pieces} pcs)` : 'pcs'}</strong></div>
       <div className="summary-row">
-        <span>Minimum wholesale order</span>
-        <strong>{quote.minimum_order_waived ? 'Not applicable (existing customer)' : formatINR(quote.minimum_order_value)}</strong>
+        <span>{quote.sample ? 'Minimum sample order' : 'Minimum wholesale order'}</span>
+        <strong>{quote.minimum_order_waived ? quote.sample ? 'Not applicable' : 'Not applicable (existing customer)' : formatINR(quote.minimum_order_value)}</strong>
       </div>
       {!quote.minimum_order_met && quote.total_qty > 0 && (
         <div className="summary-row"><span>Amount remaining to minimum</span><strong style={{ color: 'var(--warning-700)' }}>{formatINR(quote.amount_to_minimum)}</strong></div>
@@ -30,7 +30,7 @@ export function CartSummary({ quote, title = 'Order summary', lessPacking = 0 })
       {roundOff !== 0 && (
         <div className="summary-row"><span>Round off</span><strong>{roundOff > 0 ? '+' : '−'} {formatINR(Math.abs(roundOff))}</strong></div>
       )}
-      <div className="summary-total"><span>Final wholesale total</span><strong>{formatINR(total)}</strong></div>
+      <div className="summary-total"><span>{quote.sample ? 'Final sample total' : 'Final wholesale total'}</span><strong>{formatINR(total)}</strong></div>
       {quote.gst_percent > 0 && <div className="tiny soft right">{quote.gst_percent}% GST included</div>}
     </div>
   );

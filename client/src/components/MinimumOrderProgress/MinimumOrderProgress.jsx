@@ -12,7 +12,7 @@ export function MinimumOrderProgress({ quote, compact = false }) {
           <strong className="row"><BadgeCheck size={16} color="var(--success-500)" /> Minimum order</strong>
           <span className="badge badge-success">Not applicable</span>
         </div>
-        {!compact && <div className="progress-foot">Existing customer - order any quantity.</div>}
+        {!compact && <div className="progress-foot">{quote.sample ? 'Order any quantity.' : 'Existing customer - order any quantity.'}</div>}
       </div>
     );
   }
@@ -26,7 +26,7 @@ export function MinimumOrderProgress({ quote, compact = false }) {
       <div className="progress-head">
         <strong className="row">
           {met ? <CheckCircle2 size={16} color="var(--success-500)" /> : <Target size={16} color="var(--brand-600)" />}
-          {existing ? 'Your minimum order (existing customer)' : 'Minimum wholesale order'}
+          {quote.sample ? 'Minimum sample order' : existing ? 'Your minimum order (existing customer)' : 'Minimum wholesale order'}
         </strong>
         <span className="num"><strong>{formatINR(final)}</strong> / {formatINR(min)}</span>
       </div>

@@ -10,7 +10,7 @@
 //    bump SCHEMA_VERSION and add an entry to server/migrations/index.js.
 // =====================================================================
 
-export const SCHEMA_VERSION = 47;
+export const SCHEMA_VERSION = 48;
 
 const n = 'number';
 const b = 'boolean';
@@ -178,12 +178,15 @@ export const SCHEMA = {
       'no_discount',
       // v35: country of the address (orders from abroad). Blank = India.
       'country_snapshot',
+      // v48: TRUE = made in the Sample section (own discount and minimum,
+      // loose pieces). Blank = normal wholesale order.
+      'sample_order',
     ],
     types: {
       mrp_subtotal: n, discount_basis_amount: n, discount_percent: n, discount_amount: n,
       final_payable: n, total_qty: n, minimum_order_value_snapshot: n, minimum_order_met: b,
       locked: b, revision: n, packing_deduction: n, less_packing: b, total_pcs: n, total_boxes: n,
-      no_discount: b,
+      no_discount: b, sample_order: b,
     },
   },
   // v24: cancelled orders are MOVED here from Orders (same columns), so the

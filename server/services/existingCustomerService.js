@@ -95,6 +95,7 @@ export function autoExistingOps({
   order, existingRows = [], settings = {}, admin = null, ip = '', now = nowIso(),
 }) {
   if (settings.auto_existing_after_first_order === false) return [];
+  if (order?.sample_order === true) return []; // buying samples does not make an existing customer
   const mobile = normalizeMobile(order?.mobile_snapshot);
   if (!MOBILE_RE.test(mobile)) return [];
   // an order an admin placed on their own number does not make the admin a customer

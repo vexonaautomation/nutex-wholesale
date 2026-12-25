@@ -17,7 +17,7 @@ import { Modal } from '../../components/common/Modal.jsx';
 import { brandFallback } from '../../components/Header/Header.jsx';
 import { EmptyState, ErrorState, PageLoader } from '../../components/common/ui.jsx';
 import { formatINR, pct } from '../../utils/format.js';
-import { displayDiscountPercent, priceModeFor, wholesaleOf } from '../../utils/pricing.js';
+import { productPricing, wholesaleOf } from '../../utils/pricing.js';
 import { useCustomer } from '../../context/CustomerContext.jsx';
 import { ExistingCustomerPrompt } from '../../components/ExistingCustomerLogin/ExistingCustomerLogin.jsx';
 
@@ -35,14 +35,15 @@ export default function Product() {
   const [sizeChart, setSizeChart] = useState(false);
 
   const product = data?.product;
-  const percent = displayDiscountPercent(product, settings, cart.quote);
+  const { sample } = cart;
+  const { percent, mode: priceMode } = productPricing(product, settings, cart, customer.isExisting);
   // before the login: full MRP only (the cart shows the wholesale price)
-  const priceMode = priceModeFor(settings, customer.isExisting);
   const mrpOnly = priceMode === 'SHOW_MRP';
   // Existing customers always choose box or loose pieces. New customers buy full
   // boxes - loose pieces only where Nutex opened them for this article.
-  const pcsAllowed = customer.isExisting || settings?.pcs_for_existing_customers_only === false || product?.pcs_for_new_customers === true;
-  const canBox = Boolean(product?.can_box);
+  // The Sample section: loose pieces only, for everybody.
+  const pcsAllowed = sample || customer.isExisting || settings?.pcs_for_existing_customers_only === false || product?.pcs_for_new_customers === true;
+  const canBox = !sample && Boolean(product?.can_box);
   const canPcs = Boolean(product?.can_pcs);
   const pcsOpen = canPcs && pcsAllowed;
 
@@ -109,7 +110,8 @@ export default function Product() {
     <div className="container page">
       <nav className="crumbs" aria-label="Breadcrumb">
         <Link to="/">Home</Link><span>/</span>
-        <Link to={`/category/${product.category_slug}`}>{product.category_name}</Link><span>/</span>
+        {sample && <><Link to="/sample">Sample</Link><span>/</span></>}
+        <Link to={sample ? `/sample?category=${encodeURIComponent(product.category_slug)}` : `/category/${product.category_slug}`}>{product.category_name}</Link><span>/</span>
         <span>{product.name}</span>
       </nav>
       <div className="pdp">
@@ -123,13 +125,13 @@ export default function Product() {
             {mrpOnly && <p className="small muted mt-1 mb-0">Your wholesale price is shown in the cart.</p>}
             {canBox && <p className="small muted mt-1 mb-0">Price per piece. {units ? `One box = ${units} pcs, so a box costs ${units} × the piece price.` : 'Box price = pieces in the box × piece price.'}</p>}
             {priceVaries && <p className="small muted mt-1 mb-0">Price depends on size - see the price next to each size below.</p>}
-            {settings?.discount_mode === 'SLAB' && product.discount.mode !== 'CUSTOM' && (
+            {!sample && settings?.discount_mode === 'SLAB' && product.discount.mode !== 'CUSTOM' && (
               <p className="small muted mt-1 mb-0">Slab pricing: your discount depends on your total cart value. Final price is shown in the cart.</p>
             )}
           </div>
           {!product.in_stock && <div className="alert alert-error mt-2"><PackageX /> This product is currently out of stock.</div>}
 
-          {(canBox || canPcs) && (
+          {!sample && (canBox || canPcs) && (
             <div className="pdp-block mt-2">
               <h3>Buy as</h3>
               <div className="buy-as" role="group" aria-label="Buy as">
@@ -154,7 +156,10 @@ export default function Product() {
             </div>
           )}
 
-          {!mode && (
+          {!mode && sample && (
+            <div className="alert alert-info mt-2"><Info /> This article is sold in full boxes only - no samples. <Link to="/sample" className="link">See other samples</Link></div>
+          )}
+          {!mode && !sample && (
             <div className="alert alert-info mt-2">
               <Lock /> This article is sold in loose pieces to existing customers only.
               {' '}<button type="button" className="link" onClick={customer.openLogin}>Verify as existing customer on WhatsApp</button>
@@ -211,7 +216,7 @@ export default function Product() {
               <div>
                 <div style={{ fontWeight: 700 }}>
                   {selectedUnits
-                    ? <><CheckCircle2 size={16} className="saved-tick" /> In your {cart.editing ? 'order' : 'cart'}: {selectedBoxes ? `${selectedBoxes} box(es) · ` : ''}{selectedPieces} pcs</>
+                    ? <><CheckCircle2 size={16} className="saved-tick" /> In your {cart.editing ? 'order' : sample ? 'sample cart' : 'cart'}: {selectedBoxes ? `${selectedBoxes} box(es) · ` : ''}{selectedPieces} pcs</>
                     : 'Enter quantities'}
                 </div>
                 <div className="small muted">
@@ -221,13 +226,21 @@ export default function Product() {
                 </div>
               </div>
               <div className="row" style={{ gap: 8 }}>
-                <Link to="/cart" className="btn"><ShoppingBag /> View {cart.editing ? 'order' : 'cart'}</Link>
+                <Link to="/cart" className="btn"><ShoppingBag /> View {cart.editing ? 'order' : sample ? 'sample cart' : 'cart'}</Link>
                 {!cart.editing && <Link to="/checkout" className={`btn btn-primary ${cart.quote?.can_checkout ? '' : 'is-disabled'}`} aria-disabled={!cart.quote?.can_checkout} onClick={(e) => { if (!cart.quote?.can_checkout) { e.preventDefault(); navigate('/cart'); } }}>Checkout</Link>}
               </div>
             </div>
           )}
 
-          {settings && (customer.isExisting ? (
+          {settings && sample && (
+            <div className="info-tile mt-2">
+              <Target />
+              <div>
+                Sample order: <strong>{pct(percent)} off MRP</strong>, minimum <strong>{formatINR(settings.sample_minimum_order_value)}</strong> after discount. Mix any articles, colours and sizes.
+              </div>
+            </div>
+          )}
+          {settings && !sample && (customer.isExisting ? (
             <div className="mt-2"><ExistingCustomerPrompt /></div>
           ) : (
             <div className="info-tile mt-2">
@@ -251,7 +264,7 @@ export default function Product() {
               <dt>SKU</dt><dd>{product.sku}</dd>
               <dt>Category</dt><dd>{product.category_name}</dd>
               <dt>Supplied as</dt>
-              <dd>{[canBox && `Boxes of ${units || `${product.box_min_units}–${product.box_max_units}`} pcs (assorted colours)`, canPcs && `Loose pieces${settings?.pcs_for_existing_customers_only === false || product.pcs_for_new_customers ? '' : ' (existing customers)'}`].filter(Boolean).join(' · ')}</dd>
+              <dd>{[canBox && `Boxes of ${units || `${product.box_min_units}–${product.box_max_units}`} pcs (assorted colours)`, canPcs && `Loose pieces${sample || settings?.pcs_for_existing_customers_only === false || product.pcs_for_new_customers ? '' : ' (existing customers)'}`].filter(Boolean).join(' · ')}</dd>
               {product.sizes.length > 0 && <><dt>Sizes</dt><dd>{product.sizes.map((s) => s.size_name).join(', ')}</dd></>}
               {product.colors.length > 0 && <><dt>Colours</dt><dd>{product.colors.map((c) => c.color_name).join(', ')}</dd></>}
             </dl>

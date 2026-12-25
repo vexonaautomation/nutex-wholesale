@@ -5,7 +5,7 @@ import { useCart } from '../../context/CartContext.jsx';
 import { useCustomer } from '../../context/CustomerContext.jsx';
 import { PriceTag } from '../common/PriceTag.jsx';
 import { Img } from '../common/ui.jsx';
-import { displayDiscountPercent, priceModeFor } from '../../utils/pricing.js';
+import { productPricing } from '../../utils/pricing.js';
 
 // "30–40", "80-90 / 95-100", "45-55 to 95-100" (size names may contain hyphens)
 function sizeRange(sizes) {
@@ -16,10 +16,11 @@ function sizeRange(sizes) {
 
 export function ProductCard({ product }) {
   const { settings } = useStore();
-  const { quote } = useCart();
+  const cart = useCart();
   const { isExisting } = useCustomer();
-  const percent = displayDiscountPercent(product, settings, quote);
-  const canBox = product.can_box ?? product.inventory_mode === 'BOX_WISE';
+  const { percent, mode } = productPricing(product, settings, cart, isExisting);
+  // the Sample section sells loose pieces only
+  const canBox = !cart.sample && (product.can_box ?? product.inventory_mode === 'BOX_WISE');
   const canPcs = product.can_pcs ?? product.inventory_mode !== 'BOX_WISE';
   const units = product.box_min_units === product.box_max_units ? product.box_min_units : null;
   const [first, second] = product.images || [];
@@ -30,6 +31,7 @@ export function ProductCard({ product }) {
         <div className="p-card-badges">
           {!product.in_stock && <span className="badge badge-dark">Out of stock</span>}
           {canBox && <span className="badge badge-gold"><Boxes /> {units ? `Box of ${units} pcs` : 'Box'}{canPcs ? '' : ' only'}</span>}
+          {cart.sample && <span className="badge badge-gold">Sample</span>}
           {product.featured && product.in_stock && <span className="badge badge-brand">Featured</span>}
         </div>
         <Img src={first?.url} alt={first?.alt || product.name} label={product.name} />
@@ -38,7 +40,7 @@ export function ProductCard({ product }) {
       <div className="p-card-body">
         <span className="p-card-cat">{product.category_name}</span>
         <Link to={`/product/${product.slug}`} className="p-card-name">{product.name}</Link>
-        <PriceTag mrp={product.mrp_min ?? product.mrp} percent={percent} mode={priceModeFor(settings, isExisting)} unit={canBox ? 'pc' : ''} from={product.mrp_max > product.mrp_min} />
+        <PriceTag mrp={product.mrp_min ?? product.mrp} percent={percent} mode={mode} unit={canBox ? 'pc' : ''} from={product.mrp_max > product.mrp_min} />
         <div className="p-card-meta">
           {!canPcs ? (
             <span>Assorted colours</span>

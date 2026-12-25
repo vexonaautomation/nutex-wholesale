@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { StoreProvider } from './context/StoreContext.jsx';
-import { CartProvider } from './context/CartContext.jsx';
+import { CartProvider, useCart } from './context/CartContext.jsx';
 import { CustomerProvider } from './context/CustomerContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 import { Header } from './components/Header/Header.jsx';
@@ -21,6 +21,7 @@ import ThankYou from './pages/ThankYou/ThankYou.jsx';
 import Order from './pages/Order/Order.jsx';
 import TrackOrder from './pages/TrackOrder/TrackOrder.jsx';
 import MyOrders from './pages/MyOrders/MyOrders.jsx';
+import Sample from './pages/Sample/Sample.jsx';
 import Online from './pages/Online/Online.jsx';
 import Contact from './pages/Contact/Contact.jsx';
 import Legal from './pages/Legal/Legal.jsx';
@@ -37,9 +38,22 @@ function ScrollToTop() {
   return null;
 }
 
+// Which section the visitor is in decides the cart: /sample = sample cart,
+// the wholesale pages = wholesale cart. Product, cart and checkout keep it.
+function SectionCart() {
+  const { pathname } = useLocation();
+  const { setSample } = useCart();
+  useEffect(() => {
+    if (/^\/sample/.test(pathname)) setSample(true);
+    else if (pathname === '/' || /^\/(shop|category|online)/.test(pathname)) setSample(false);
+  }, [pathname, setSample]);
+  return null;
+}
+
 function StoreLayout() {
   return (
     <>
+      <SectionCart />
       <Header />
       <main id="main">
         <ErrorBoundary>
@@ -87,6 +101,7 @@ export default function App() {
           <Route path="order/:orderNumber/thank-you" element={<ThankYou />} />
           <Route path="track-order" element={<TrackOrder />} />
           <Route path="my-orders" element={<MyOrders />} />
+          <Route path="sample" element={<Sample />} />
           <Route path="online" element={<Online />} />
           <Route path="contact" element={<Contact />} />
           <Route path="policies/:slug" element={<Legal />} />

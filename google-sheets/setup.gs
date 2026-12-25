@@ -2,7 +2,7 @@
  * =====================================================================
  *  NUTEX WHOLESALE - Google Sheets database setup (Google Apps Script)
  * =====================================================================
- *  GENERATED from server/config/schema.js (schema v47).
+ *  GENERATED from server/config/schema.js (schema v48).
  *  Do not edit by hand - run "npm run gs:generate" after schema changes.
  *
  *  HOW TO USE
@@ -27,7 +27,7 @@
  * =====================================================================
  */
 
-var NUTEX_SCHEMA_VERSION = 47;
+var NUTEX_SCHEMA_VERSION = 48;
 var NUTEX_SPREADSHEET_NAME = 'NUTEX WHOLESALE DATABASE';
 
 /** Sheet name -> header row (column A is always the record's stable ID). */
@@ -43,8 +43,8 @@ var NUTEX_SCHEMA = {
   "Discount_Slabs": ["slab_id","label","min_amount","max_amount","discount_percent","priority","active","start_date","end_date","deleted","created_at","updated_at"],
   "Existing_Customers": ["mobile","customer_name","business_name","city","gstin","minimum_order_value","status","notes","added_at","updated_at","added_by","alternate_mobiles","address","state","pincode"],
   "Customers": ["customer_id","customer_name","business_name","mobile","whatsapp","email","billing_address","shipping_address","city","state","pincode","gstin","created_at","updated_at","alternate_mobile","country"],
-  "Orders": ["order_id","order_number","customer_id","customer_name_snapshot","business_name_snapshot","mobile_snapshot","whatsapp_snapshot","email_snapshot","billing_address_snapshot","shipping_address_snapshot","city_snapshot","state_snapshot","pincode_snapshot","gstin_snapshot","order_notes","mrp_subtotal","discount_mode_snapshot","discount_basis_snapshot","discount_basis_amount","discount_percent","slab_id_snapshot","discount_amount","final_payable","total_qty","minimum_order_value_snapshot","minimum_order_met","order_status","payment_status","locked","stock_state","revision","idempotency_key","courier_name","tracking_number","dispatch_note","cancel_reason","created_at","updated_at","locked_at","payment_submitted_at","verified_at","dispatched_at","completed_at","cancelled_at","customer_type_snapshot","alternate_mobile_snapshot","payment_mode_snapshot","packing_deduction","placed_by_mobile","less_packing","aadhaar_last4","packer_id","packer_name","packing_assigned_at","packing_slip_sent_at","doer","bill_link","packing_person","customer_type","total_pcs","total_boxes","no_discount","country_snapshot"],
-  "Cancelled_Orders": ["order_id","order_number","customer_id","customer_name_snapshot","business_name_snapshot","mobile_snapshot","whatsapp_snapshot","email_snapshot","billing_address_snapshot","shipping_address_snapshot","city_snapshot","state_snapshot","pincode_snapshot","gstin_snapshot","order_notes","mrp_subtotal","discount_mode_snapshot","discount_basis_snapshot","discount_basis_amount","discount_percent","slab_id_snapshot","discount_amount","final_payable","total_qty","minimum_order_value_snapshot","minimum_order_met","order_status","payment_status","locked","stock_state","revision","idempotency_key","courier_name","tracking_number","dispatch_note","cancel_reason","created_at","updated_at","locked_at","payment_submitted_at","verified_at","dispatched_at","completed_at","cancelled_at","customer_type_snapshot","alternate_mobile_snapshot","payment_mode_snapshot","packing_deduction","placed_by_mobile","less_packing","aadhaar_last4","packer_id","packer_name","packing_assigned_at","packing_slip_sent_at","doer","bill_link","packing_person","customer_type","total_pcs","total_boxes","no_discount","country_snapshot"],
+  "Orders": ["order_id","order_number","customer_id","customer_name_snapshot","business_name_snapshot","mobile_snapshot","whatsapp_snapshot","email_snapshot","billing_address_snapshot","shipping_address_snapshot","city_snapshot","state_snapshot","pincode_snapshot","gstin_snapshot","order_notes","mrp_subtotal","discount_mode_snapshot","discount_basis_snapshot","discount_basis_amount","discount_percent","slab_id_snapshot","discount_amount","final_payable","total_qty","minimum_order_value_snapshot","minimum_order_met","order_status","payment_status","locked","stock_state","revision","idempotency_key","courier_name","tracking_number","dispatch_note","cancel_reason","created_at","updated_at","locked_at","payment_submitted_at","verified_at","dispatched_at","completed_at","cancelled_at","customer_type_snapshot","alternate_mobile_snapshot","payment_mode_snapshot","packing_deduction","placed_by_mobile","less_packing","aadhaar_last4","packer_id","packer_name","packing_assigned_at","packing_slip_sent_at","doer","bill_link","packing_person","customer_type","total_pcs","total_boxes","no_discount","country_snapshot","sample_order"],
+  "Cancelled_Orders": ["order_id","order_number","customer_id","customer_name_snapshot","business_name_snapshot","mobile_snapshot","whatsapp_snapshot","email_snapshot","billing_address_snapshot","shipping_address_snapshot","city_snapshot","state_snapshot","pincode_snapshot","gstin_snapshot","order_notes","mrp_subtotal","discount_mode_snapshot","discount_basis_snapshot","discount_basis_amount","discount_percent","slab_id_snapshot","discount_amount","final_payable","total_qty","minimum_order_value_snapshot","minimum_order_met","order_status","payment_status","locked","stock_state","revision","idempotency_key","courier_name","tracking_number","dispatch_note","cancel_reason","created_at","updated_at","locked_at","payment_submitted_at","verified_at","dispatched_at","completed_at","cancelled_at","customer_type_snapshot","alternate_mobile_snapshot","payment_mode_snapshot","packing_deduction","placed_by_mobile","less_packing","aadhaar_last4","packer_id","packer_name","packing_assigned_at","packing_slip_sent_at","doer","bill_link","packing_person","customer_type","total_pcs","total_boxes","no_discount","country_snapshot","sample_order"],
   "Order_Items": ["order_item_id","order_id","order_number","revision","product_id","variant_id","sku_snapshot","product_name_snapshot","category_snapshot","inventory_mode_snapshot","size_snapshot","color_snapshot","box_snapshot","units_per_box_snapshot","qty","mrp_unit_snapshot","discount_percent_snapshot","wholesale_unit_snapshot","line_mrp_total","line_total","status","created_at","stock_components"],
   "Order_Items_Summary": ["order_item_id","order_id","bill_no","order_date","party_name","customer_name","mobile","city","sku","product_name","category","size","item_colour","qty_pcs","sold_in","boxes","pcs_per_box","mrp_per_pc","discount_percent","rate_per_pc","mrp_total","amount","revision","created_at","handover_date","customer_type","doer"],
   "GBNutex": ["DATE","BILL","S NO","MODE","PLATFORM","CLIENT NAME","PRODUCT","PRODUCT UNIT","Unit","QTY","PRICE","REVENUE","COST","ONLINE PACKING","PACKING COST","FINAL REVENUE","FINAL COST","GROSS PROFIT","GP PERCENTAGE"],
@@ -121,6 +121,9 @@ var NUTEX_DEFAULT_SETTINGS = [
   ["packing_choice_enabled",true,"boolean","Ask at checkout: \"Do you wish to less packing charges?\" - ticked = the packing charges (per category, Admin > Categories) are taken off the order."],
   ["gst_percent",5,"number","GST % included in the prices. Only the line \"5% GST included\" is shown (no GST amount) on the bill, checkout and order totals. 0 = not shown."],
   ["reservation_expiry_hours",72,"number","Unpaid orders (no payment submitted) are auto-cancelled after this many hours and their stock released. 0 = never."],
+  ["sample_enabled",true,"boolean","Show the Sample section on the website: loose pieces of any article that is sold in pieces, for new and existing customers."],
+  ["sample_discount_percent",25,"number","Discount % off MRP on sample orders (same for every customer and article)."],
+  ["sample_minimum_order_value",1000,"number","Minimum FINAL payable (after the sample discount) of a sample order."],
   ["existing_customer_minimum_order_value",0,"number","Minimum order for verified existing customers (0 = no minimum). A value in the Existing_Customers sheet overrides this per customer."],
   ["admin_order_mobiles","","string","Admin / staff mobile numbers (comma separated). They log in like an existing customer and can enter the mobile number of the customer at checkout - the order and bill then show that customer number."],
   ["customer_order_message_enabled",true,"boolean","WhatsApp the customer when their order is placed: order number, items, total, payment / next step, order link and bill PDF link."],
@@ -193,7 +196,8 @@ var NUTEX_MIGRATIONS = [
   [44,"Size-wise MRP rule for Dolly, Ford, Kate and Style panties"],
   [45,"New item: Nikki Sports 7193"],
   [46,"Last size: 40 for bras, sets and panties, longer for the owner's list"],
-  [47,"Saroj DX and Sarita C-Cup: last size 50"]
+  [47,"Saroj DX and Sarita C-Cup: last size 50"],
+  [48,"Sample section: sample orders with their own discount and minimum"]
 ];
 
 var NUTEX_MASTER_DATA = {
