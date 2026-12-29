@@ -14,7 +14,8 @@ import {
 } from './orderService.js';
 import { getSettings } from './settingsService.js';
 import { sheetsService } from './sheetsService.js';
-import { INVENTORY_MODE } from '../config/constants.js';
+import { CUSTOMER_TYPE, INVENTORY_MODE } from '../config/constants.js';
+import { customerTypeOf } from '../utils/customerType.js';
 import { conflict } from '../utils/errors.js';
 import { round2 } from '../utils/money.js';
 import { normalizeMobile } from '../utils/orderToken.js';
@@ -485,7 +486,7 @@ export async function packingSlip(idOrNumber, { packerName } = {}) {
     order.sample_order === true && 'SAMPLE ORDER.',
     order.order_notes && `Customer note: ${String(order.order_notes).trim()}`,
     order.less_packing === true && 'Customer chose "less packing charges".',
-    order.customer_type_snapshot === 'EXISTING' ? 'Existing customer.' : '',
+    customerTypeOf(order) === CUSTOMER_TYPE.EXISTING ? 'Existing customer.' : '',
   ].filter(Boolean);
   const slip = {
     ...bill, slip: true, title: 'PACKING SLIP', packer_name: packerName ?? order.packer_name ?? '', notes,

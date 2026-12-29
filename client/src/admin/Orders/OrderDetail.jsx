@@ -228,7 +228,7 @@ export default function OrderDetail() {
         <span className="badge badge-outline">Stock: {order.stock_state}</span>
         {order.payment_mode_snapshot === 'OFFLINE' && <span className="badge badge-gold">No online payment - confirm with the customer</span>}
         {order.less_packing && <span className="badge badge-gold packing-flag">Customer chose: less packing charges {formatINR(data.totals.packing_deduction)}</span>}
-        {order.customer_type_snapshot === 'EXISTING' ? <span className="badge badge-success">Existing customer · minimum {order.minimum_order_value_snapshot ? formatINR(order.minimum_order_value_snapshot) : 'not applicable'}</span> : <span className="badge badge-outline">New customer</span>}
+        {data.totals.existing_customer ? <span className="badge badge-success">Existing customer · minimum {order.minimum_order_value_snapshot ? formatINR(order.minimum_order_value_snapshot) : 'not applicable'}</span> : <span className="badge badge-outline">New customer</span>}
       </div>
 
       <div className="card card-pad mb-3">

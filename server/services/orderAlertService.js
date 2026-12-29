@@ -8,7 +8,8 @@ import { sheetsService } from './sheetsService.js';
 import { sendWhatsAppText } from './whatsappService.js';
 import { getSettings } from './settingsService.js';
 import { config } from '../config/env.js';
-import { RECORD_STATUS } from '../config/constants.js';
+import { CUSTOMER_TYPE, RECORD_STATUS } from '../config/constants.js';
+import { customerTypeOf } from '../utils/customerType.js';
 import { signedOrderToken, readSignedOrderToken } from '../utils/signedLink.js';
 import { normalizeMobile } from '../utils/orderToken.js';
 import { formatINR } from '../utils/money.js';
@@ -57,7 +58,7 @@ export function newOrderMessage({ order, items, link, adminLink, placedBy }) {
     `Party: ${party}${order.business_name_snapshot && order.customer_name_snapshot ? ` (${order.customer_name_snapshot})` : ''}`,
     `City: ${[order.city_snapshot, order.state_snapshot, order.country_snapshot].filter(Boolean).join(', ') || '-'}`,
     `Mobile: ${order.mobile_snapshot}`,
-    `Customer: ${order.customer_type_snapshot === 'EXISTING' ? 'Existing' : 'New'}`,
+    `Customer: ${customerTypeOf(order) === CUSTOMER_TYPE.EXISTING ? 'Existing' : 'New'}`,
     `Items: ${articles} article${articles === 1 ? '' : 's'}, ${pcs} pcs`,
     `Total: ${formatINR(order.final_payable)}${order.less_packing === true ? ' (less packing charges)' : ''}`,
     `Payment: ${order.payment_mode_snapshot === 'OFFLINE' ? 'Offline - team confirms' : 'Online (UPI) - pending'}`,
