@@ -8,6 +8,7 @@ import { adminNamesByMobile } from './authService.js';
 import { ORDER_STATUS, ITEM_STATUS, CUSTOMER_TYPE } from '../config/constants.js';
 import { pcsColumns } from '../utils/itemPcs.js';
 import { istDate } from '../utils/dates.js';
+import { customerTypeOf } from '../utils/customerType.js';
 import { normalizeMobile } from '../utils/orderToken.js';
 import { round2 } from '../utils/money.js';
 import { badRequest } from '../utils/errors.js';
@@ -106,7 +107,7 @@ export async function salesAnalytics({ from, to, scope = 'confirmed' } = {}) {
     const lines = itemsByOrder.get(o.order_id) || [];
     const pcs = lines.reduce((s, i) => s + pcsColumns(i).qty_pcs, 0);
     const boxes = lines.reduce((s, i) => s + (pcsColumns(i).boxes || 0), 0);
-    const existing = o.customer_type_snapshot === CUSTOMER_TYPE.EXISTING;
+    const existing = customerTypeOf(o) === CUSTOMER_TYPE.EXISTING;
     const day = istDate(new Date(o.created_at));
 
     kpi.amount += amount;

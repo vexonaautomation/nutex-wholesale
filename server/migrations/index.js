@@ -645,6 +645,16 @@ export const MIGRATIONS = [
     version: 48,
     description: 'Sample section: sample orders with their own discount and minimum',
   },
+  {
+    // Orders made with an admin number were all marked Existing Customer, also
+    // for a first-time customer. Only the customer_type columns are corrected.
+    version: 49,
+    description: 'Customer type of orders made by the team: from the customer\'s own number',
+    async up(ctx) {
+      await fixOrderCustomerType(ctx, 49);
+      await fillSummaryCustomerType(ctx, 49);
+    },
+  },
 ];
 
 export const SIZE_MRP_LATE_SKUS = Object.freeze(['DOLLY', 'FORD1', 'KATEPANTY', 'STYLE']);
@@ -769,6 +779,19 @@ async function replaceProductPhotos({ sheets, logger }, version, photos) {
     }
   }
   logger.info(`Migration v${version}: new photo for ${done.join(', ') || 'no article'}`);
+}
+
+// Orders customer_type: was the customer's number in the list when the order was placed?
+async function fixOrderCustomerType({ sheets, logger }, version) {
+  const { existingAtOrder, CUSTOMER_TYPE_LABEL } = await import('../services/orderSheetColumns.js');
+  const data = await sheets.readMany(['Orders', 'Existing_Customers'], { fresh: true });
+  const ops = [];
+  for (const o of data.Orders) {
+    const type = existingAtOrder(o, data.Existing_Customers) ? CUSTOMER_TYPE_LABEL.EXISTING : CUSTOMER_TYPE_LABEL.INBOUND;
+    if (o.customer_type !== type) ops.push({ op: 'update', sheet: 'Orders', id: o.order_id, patch: { customer_type: type } });
+  }
+  for (let i = 0; i < ops.length; i += 200) await sheets.commit(ops.slice(i, i + 200));
+  logger.info(`Migration v${version}: customer type corrected on ${ops.length} order(s)`);
 }
 
 // Order_Items_Summary customer_type (as at the time of the order) and doer (as in Orders)

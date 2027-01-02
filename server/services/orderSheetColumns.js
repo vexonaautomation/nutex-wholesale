@@ -7,18 +7,18 @@
 //    Settings doer_existing_customer (Mayank since v38) / doer_inbound_customer (Mayank)
 //  - bill_link: bill PDF that opens without a login (signed, does not expire)
 import { config } from '../config/env.js';
-import { CUSTOMER_TYPE } from '../config/constants.js';
 import { numbersOf } from './existingCustomerService.js';
 import { adminBillToken } from './orderAlertService.js';
 import { normalizeMobile } from '../utils/orderToken.js';
+import { EXISTING_CUSTOMER_LABEL, verifiedExisting } from '../utils/customerType.js';
 
-export const CUSTOMER_TYPE_LABEL = { EXISTING: 'Existing Customer', INBOUND: 'Inbound Customer' };
+export const CUSTOMER_TYPE_LABEL = { EXISTING: EXISTING_CUSTOMER_LABEL, INBOUND: 'Inbound Customer' };
 const SHEET_LINK_DAYS = 36500; // the sheet keeps the link for good
 
 const isActive = (row) => String(row.status || 'ACTIVE').trim().toUpperCase() !== 'INACTIVE';
 
 export function isExistingOrder(order, existingRows) {
-  if (order.customer_type_snapshot === CUSTOMER_TYPE.EXISTING) return true;
+  if (verifiedExisting(order)) return true;
   const mine = [order.mobile_snapshot, order.alternate_mobile_snapshot].map(normalizeMobile).filter(Boolean);
   return (existingRows || []).some((r) => isActive(r) && numbersOf(r).some((m) => mine.includes(m)));
 }
@@ -28,7 +28,7 @@ export function isExistingOrder(order, existingRows) {
 // calling / inbound customer on the orders before. A row without a readable
 // added_at counts as in the list from the start.
 export function existingAtOrder(order, existingRows) {
-  if (order.customer_type_snapshot === CUSTOMER_TYPE.EXISTING) return true;
+  if (verifiedExisting(order)) return true;
   const mine = [order.mobile_snapshot, order.alternate_mobile_snapshot].map(normalizeMobile).filter(Boolean);
   const placed = Date.parse(order.created_at);
   return (existingRows || []).some((r) => {

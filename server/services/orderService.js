@@ -23,6 +23,7 @@ import {
 import { once } from '../utils/idempotency.js';
 import { newId, ID_PREFIX } from '../utils/idGenerator.js';
 import { nowIso, istDate, hoursSince } from '../utils/dates.js';
+import { customerTypeOf } from '../utils/customerType.js';
 import { nextOrderNumber, normalizeOrderNumber } from '../utils/orderNumber.js';
 import { orderSheetColumns } from './orderSheetColumns.js';
 import {
@@ -265,7 +266,9 @@ const totalsView = (o, settings = {}) => ({
   minimum_order_value: o.minimum_order_value_snapshot,
   minimum_order_met: o.minimum_order_met,
   sample: o.sample_order === true,
+  // the rules of this order (an admin number orders with existing-customer rules)
   customer_type: o.customer_type_snapshot || CUSTOMER_TYPE.NEW,
+  existing_customer: customerTypeOf(o) === CUSTOMER_TYPE.EXISTING,
 });
 
 /** What a customer (holding the access token) may see. No admin data. */
@@ -643,7 +646,7 @@ const orderSummary = (o, names = new Map()) => ({
   payment_status: o.payment_status,
   payment_mode_snapshot: isOfflineOrder(o) ? PAYMENT_MODE.OFFLINE : PAYMENT_MODE.ONLINE,
   locked: o.locked === true,
-  customer_type: o.customer_type_snapshot || CUSTOMER_TYPE.NEW,
+  customer_type: customerTypeOf(o),
   // made with an admin / sub admin number: who made this order (bill)
   placed_by_mobile: o.placed_by_mobile || '',
   placed_by_name: o.placed_by_mobile ? names.get(normalizeMobile(o.placed_by_mobile)) || '' : '',
@@ -664,7 +667,7 @@ export async function listOrdersAdmin({
   const filtered = orders.filter((o) => {
     if (orderStatus && o.order_status !== orderStatus) return false;
     if (paymentStatus && o.payment_status !== paymentStatus) return false;
-    if (customerType && (o.customer_type_snapshot || CUSTOMER_TYPE.NEW) !== customerType) return false;
+    if (customerType && customerTypeOf(o) !== customerType) return false;
     if (section === 'sample' && o.sample_order !== true) return false;
     if (section === 'wholesale' && o.sample_order === true) return false;
     if (locked === 'true' && !o.locked) return false;
